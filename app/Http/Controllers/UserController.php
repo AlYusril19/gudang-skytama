@@ -96,7 +96,20 @@ class UserController extends Controller
      */
     public function edit(string $id)
     {
-        //
+        $user = User::findOrFail($id);
+
+        $allowedRoleUser = [
+            'admin',
+            'operator',
+            'staff',
+            'mitra',
+            'magang'
+        ];
+
+        return view('admin.user-edit', compact(
+            'user',
+            'allowedRoleUser'
+        ));
     }
 
     /**
@@ -104,7 +117,26 @@ class UserController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        //
+        $allowedRoleUser = [
+            'admin',
+            'operator',
+            'staff',
+            'mitra',
+            'magang'
+        ];
+
+        $request->validate([
+            'role' => ['required', Rule::in($allowedRoleUser)],
+        ]);
+
+        $user = User::findOrFail($id);
+
+        $user->role = $request->role;
+        $user->save();
+
+        return redirect()
+            ->route('users.index')
+            ->with('success', 'Role user berhasil diperbarui');
     }
 
     /**

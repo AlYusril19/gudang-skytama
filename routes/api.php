@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\LoginApiController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\BarangController;
 use App\Http\Controllers\CustomerController;
@@ -26,6 +27,21 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 });
 
 Route::post('/login', [LoginController::class, 'apiLogin']);
+
+// V2
+Route::prefix('auth')->group(function () {
+
+    Route::post('/login', [LoginApiController::class, 'authLogin']);
+
+    Route::middleware('auth:sanctum')->group(function () {
+
+        Route::get('/me', [LoginApiController::class, 'me']);
+
+        Route::post('/logout', [LoginApiController::class, 'logout']);
+
+    });
+
+});
 
 // Route::middleware('auth:sanctum')->put('/user/update', [UserController::class, 'apiUpdate']);
 
