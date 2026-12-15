@@ -79,7 +79,7 @@
                 <div class="d-flex justify-content-end gap-2">
 
                     <a
-                        href="{{ route('users.index') }}"
+                    href="{{ route('users.index') }}"
                         class="btn btn-outline-secondary"
                     >
                         Batal
