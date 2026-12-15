@@ -113,6 +113,35 @@ Route::group(['middleware' => ['auth', 'akun.web']], function () {
     Route::put('/profil/password', [ProfilController::class, 'updatePassword'])->name('profil.password');
     Route::delete('/profil/foto', [ProfilController::class, 'destroyFoto'])->name('profil.foto.destroy');
 
+    // v1.10 Pesan pribadi 1-lawan-1 (isi terenkripsi): semua user yang login web gudang, tanpa izin khusus.
+    // Percakapan orang lain → 404 (dicek di PesanController).
+    Route::prefix('pesan')->name('pesan.')->controller(\App\Http\Controllers\PesanController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('jumlah', 'jumlah')->middleware('throttle:120,1')->name('jumlah');
+        Route::post('mulai/{user}', 'mulai')->whereNumber('user')->middleware('throttle:30,1')->name('mulai');
+        Route::whereNumber('percakapan')->group(function () {
+            Route::get('{percakapan}', 'show')->name('show');
+            Route::get('{percakapan}/baru', 'baru')->middleware('throttle:240,1')->name('baru');
+            Route::post('{percakapan}', 'kirim')->middleware('throttle:60,1')->name('kirim');
+        });
+    });
+
+    // v1.10 Diskusi terbuka + @mention pada data kerja. Hak akses = hak melihat datanya
+    // (App\Support\Diskusi::JENIS, dicek di KomentarController), bukan izin tersendiri.
+    Route::prefix('komentar')->name('komentar.')->controller(\App\Http\Controllers\KomentarController::class)->group(function () {
+        Route::delete('hapus/{komentar}', 'destroy')->whereNumber('komentar')->middleware('throttle:30,1')->name('destroy');
+        Route::whereIn('jenis', array_keys(\App\Support\Diskusi::JENIS))->whereNumber('id')->group(function () {
+            Route::get('{jenis}/{id}', 'show')->name('show');
+            Route::post('{jenis}/{id}', 'store')->middleware('throttle:30,1')->name('store');
+            Route::get('{jenis}/{id}/pengguna', 'pengguna')->middleware('throttle:120,1')->name('pengguna');
+        });
+    });
+
+    // v1.10 Lonceng notifikasi milik sendiri.
+    Route::get('/notifikasi', [\App\Http\Controllers\NotifikasiController::class, 'index'])->name('notifikasi.index');
+    Route::get('/notifikasi/{id}/buka', [\App\Http\Controllers\NotifikasiController::class, 'buka'])->name('notifikasi.buka');
+    Route::post('/notifikasi/baca-semua', [\App\Http\Controllers\NotifikasiController::class, 'bacaSemua'])->name('notifikasi.bacaSemua');
+
     // Tujuan login operator (LoginController). Dulu rute ini tidak ada → 404.
     // Kini diarahkan ke halaman pertama yang diizinkan, atau ke profil bila belum punya izin apa pun.
     Route::get('/operator/dashboard', [ProfilController::class, 'halamanAwal'])->name('operator.dashboard');

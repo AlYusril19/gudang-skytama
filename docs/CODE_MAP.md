@@ -66,6 +66,9 @@ Kolom **Izin** = kode di middleware `izin:`; superadmin selalu lolos.
 | Profil sendiri | `/profil`, `/profil/password`, `/profil/foto` (`profil.*`) | `ProfilController` | `profil/edit` | `User` | login |
 | Order katalog online (v1.9) | `/admin/order` (`katalog-order.*`) | `KatalogOrderController` (konfirmasi lewat `Support/Katalog::catatPenjualan`) | `katalog_admin/order_index`, `order_show` | `KatalogOrder`, `KatalogOrderBarang` → `Penjualan` | `order.lihat` / `order.kelola` |
 | Setting katalog (v1.9) | `/admin/katalog-setting` (`katalog-setting.*`) | `KatalogSettingController` | `katalog_admin/setting` | `KatalogOngkirZona`, `KatalogDiskonMitra`, settings `katalog_*` | `katalog.atur` |
+| Pesan pribadi (v1.10) | `/pesan` (`pesan.*`) | `PesanController` → `Support/PesanPribadi` | `pesan/index`, `pesan/_avatar` | `PesanPercakapan`, `Pesan` (isi `encrypted`) | login web (peserta saja) |
+| Diskusi data (v1.10) | `/komentar/{jenis}/{id}` (`komentar.*`) | `KomentarController` → `Support/Diskusi` | `komentar/_utas` (di-include `barang/show_barang`), `komentar/show` | `Komentar`, `komentar_mention` | izin melihat data (`Diskusi::JENIS`) |
+| Notifikasi lonceng (v1.10) | `/notifikasi` (`notifikasi.*`) | `NotifikasiController`; kirim di `Diskusi::beriTahu` | `notifikasi/index`, `layouts/partials/navbar_notifikasi` | `notifications`, `Notifications/KomentarBaru` | login web |
 | Beranda staff | `/staff` (`operator.index`) | `OperatorBerandaController@index` | `operator/beranda` | — | `beranda.staff` |
 
 Hapus penjualan/pembelian milik user lain butuh `transaksi.hapus_semua`.
@@ -99,6 +102,9 @@ Detail perilaku tiap fitur: [WEB_ROUTES.md §6](WEB_ROUTES.md#6-perilaku-fitur-d
 | Pembersih token | `Console/Commands/PruneIdleTokens.php` | `token:prune-idle {--days=} {--dry-run}` |
 | Aset & kerugian | `Support/AsetGudang.php` | v1.8.1: `hitung($awalBulan)` (aset stok normal, rusak, hilang bulan itu), `kunci($awalBulan)` (simpan ke `aset_bulanan` bila belum ada) |
 | Katalog | `Support/Katalog.php` | v1.9: `mitra()` (guard `katalog`), `dipesan()` (stok semu = order baru), `tersedia()`, `labelStok()`, `diskonUntuk()`/`harga()`, `buatKode()`, `normalisasiHp()`, `linkWa()`, `kabariAdmin()` (Telegram), `catatPenjualan()` (order → penjualan, kunci barang) |
+| Diskusi | `Support/Diskusi.php` | v1.10: `JENIS` (data yang bisa didiskusikan + izin melihatnya), `petaMorph()` (dipasang di `AppServiceProvider`), `bolehLihat()`, `idPelihat()`, `utas()`, `kirim()` (mention + notifikasi + Telegram), `hapus()`, `kandidatMention()` |
+| PesanPribadi | `Support/PesanPribadi.php` | v1.10: `kontak()`, `bolehDihubungi()`, `percakapan()`, `badge()` (memo per request, aman bila tabel belum ada), `daftar()`, `kirim()`, `tandaiDibaca()`, `format()` |
+| Navbar pesan & lonceng | `resources/views/layouts/partials/navbar_notifikasi.blade.php` | v1.10: di-`@include` kedua layout sebelum dropdown avatar; badge diperbarui tiap 60 detik |
 | Kunci aset bulanan | `Console/Commands/KunciAsetBulanan.php` | `aset:kunci {--periode=YYYY-MM} {--dry-run}`; default bulan lalu; idempoten |
 | Batal otomatis order katalog | `Console/Commands/BatalOrderKatalogKedaluwarsa.php` | `katalog:batal-kedaluwarsa {--hari=} {--dry-run}`; hanya status `baru` lebih dari `config('katalog.batal_otomatis_hari')` (bawaan 3); UPDATE bersyarat status=baru supaya tidak bentrok dengan konfirmasi admin |
 

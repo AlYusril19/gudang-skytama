@@ -48,6 +48,7 @@ Daftar endpoint per pemakai: [docs/CODE_MAP.md §4](docs/CODE_MAP.md#4-endpoint-
 | Bug/risiko yang masih terbuka | [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) |
 | Riwayat keputusan v1.7 & dampak ke teknisi/billing | [docs/CHANGES_v1.7.md](docs/CHANGES_v1.7.md) |
 | Katalog online B2B (v1.9): desain, keputusan, deploy | [docs/CHANGES_v1.9.md](docs/CHANGES_v1.9.md) |
+| Pesan terenkripsi, diskusi data, lonceng (v1.10): keputusan, batasan enkripsi, deploy | [docs/CHANGES_v1.10.md](docs/CHANGES_v1.10.md) |
 | Graf kode | `graphify-out/GRAPH_REPORT.md`, `graphify-out/graph.html` (bisa basi; cek file aslinya) |
 
 ## 4. Pola yang dipakai di kode (ikuti, jangan buat pola baru)
@@ -72,6 +73,9 @@ Daftar endpoint per pemakai: [docs/CODE_MAP.md §4](docs/CODE_MAP.md#4-endpoint-
   (`Katalog::mitra()`), bukan `auth`. Order tidak memotong stok; stok semu = order `baru`
   (`Katalog::dipesan()`); konfirmasi admin → penjualan biasa lewat `Katalog::catatPenjualan()`.
   Throttle publik pakai limiter bernama (`throttle:katalog-*`), bukan `throttle:x,y`.
+- **Diskusi & pesan (v1.10):** komentar pada data lewat `Support/Diskusi` (hak akses = izin melihat datanya,
+  daftar di `Diskusi::JENIS`; tambah jenis baru di sana, bukan izin baru). Pesan pribadi `Support/PesanPribadi`,
+  isi cast `encrypted` → APP_KEY jangan diganti. Notifikasi panel = tabel `notifications` (channel database).
 - **Penamaan:** bahasa Indonesia untuk method/variabel baru (`kunciBarang`, `halamanAwal`), komentar
   singkat menjelaskan *mengapa*.
 

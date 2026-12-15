@@ -219,4 +219,19 @@
       <div>Profil Saya</div>
     </a>
   </li>
+  {{-- v1.10: pesan pribadi (semua role yang login web) + notifikasi diskusi --}}
+  @php($belumPesan = \App\Support\PesanPribadi::badge($u->id))
+  <li class="menu-item {{ \Route::is('pesan.*') ? 'active' : '' }}">
+    <a href="{{ route('pesan.index') }}" class="menu-link">
+      <i class="menu-icon tf-icons bx bx-chat"></i>
+      <div>Pesan</div>
+      <span class="badge rounded-pill bg-danger ms-auto" data-badge-pesan @if (! $belumPesan) hidden @endif>{{ $belumPesan > 99 ? '99+' : $belumPesan }}</span>
+    </a>
+  </li>
+  <li class="menu-item {{ \Route::is('notifikasi.*') ? 'active' : '' }}">
+    <a href="{{ route('notifikasi.index') }}" class="menu-link">
+      <i class="menu-icon tf-icons bx bx-bell"></i>
+      <div>Notifikasi</div>
+    </a>
+  </li>
 </ul>

@@ -309,6 +309,33 @@ Isi awal = akses lama: `admin` 14 izin panel, `staff` `beranda.staff`, role lain
 (dulu khusus superadmin). Detail:
 [HAK_AKSES.md](HAK_AKSES.md). Tabel ini hanya dibaca web gudang; API tidak memakainya.
 
+### `pesan_percakapan` (v1.10)
+Satu baris per pasangan user (pesan pribadi). `user_satu_id < user_dua_id`, unique (`user_satu_id`, `user_dua_id`),
+index `user_dua_id`; `terakhir_at` = waktu pesan terakhir (urutan daftar). FK users cascade delete.
+
+### `pesan` (v1.10)
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| percakapan_id | FK → pesan_percakapan, cascade | |
+| pengirim_id | FK → users, cascade | |
+| isi | text | **terenkripsi** (cast `encrypted`, APP_KEY); jangan dibaca/diubah lewat SQL |
+| dibaca_at | timestamp null | dibaca lawan bicara |
+
+Index (`percakapan_id`, `id`), (`percakapan_id`, `pengirim_id`, `dibaca_at`). Lihat batasan enkripsi di
+[CHANGES_v1.10.md](CHANGES_v1.10.md).
+
+### `komentar` (v1.10)
+Diskusi pada data. `komentar_type` = alias morphMap (`barang`), `komentar_id` = id data; `user_id` penulis; `isi` text
+(tidak dienkripsi); `deleted_at` (soft delete). Index (`komentar_type`, `komentar_id`, `created_at`).
+
+### `komentar_mention` (v1.10)
+`komentar_id` (FK cascade), `user_id` (FK cascade), `created_at`; unique (`komentar_id`, `user_id`), index `user_id`.
+
+### `notifications` (v1.10)
+Tabel bawaan Laravel (uuid, `type`, `notifiable_*`, `data` JSON, `read_at`). Dipakai lonceng panel
+(`Notifications\KomentarBaru`); `data`: `jenis` (`mention`/`komentar`), `judul`, `isi`, `url` (path relatif), `label`,
+`komentar_id`, `aktor_id`, `aktor_nama`.
+
 ### Tabel bawaan Laravel/paket
 `password_reset_tokens`, `password_resets`, `failed_jobs`, `personal_access_tokens` (token Sanctum;
 kolom `name` = nama aplikasi dari `/api/auth/login`), dan tabel `settings` dari `qcod/laravel-settings`
@@ -349,6 +376,9 @@ Migrasi `2026_12_13_000001_add_performance_indexes` (hanya menambah index):
 | `KatalogDiskonMitra` | katalog_diskon_mitra | user (v1.9) |
 | `Absensi` | absensi | `user()` belongsTo, `logs()` hasMany |
 | `AbsensiLog` | absensi_logs | `absensi()` belongsTo |
+| `PesanPercakapan` | pesan_percakapan | `userSatu()`, `userDua()`, `pesan()`; scope `milik($userId)` (v1.10) |
+| `Pesan` | pesan | `percakapan()`, `pengirim()`; `isi` cast `encrypted` (v1.10) |
+| `Komentar` | komentar | `subjek()` morphTo, `user()`, `mention()` belongsToMany (v1.10). `Barang::komentar()` morphMany |
 
 ## 5. Seeder
 

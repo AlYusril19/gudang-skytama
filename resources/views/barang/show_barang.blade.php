@@ -63,6 +63,18 @@
             </div>
         </div>
     </div>
+    {{-- v1.10: diskusi terbuka (siapa pun yang boleh melihat barang boleh berkomentar, tag @user) --}}
+    <div class="col-lg-6 mb-4 order-1">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bx bx-message-rounded-dots me-1"></i> Diskusi</h5>
+                <small class="text-muted">harga jual/beli, stok, catatan lain</small>
+            </div>
+            <div class="card-body">
+                @include('komentar._utas', ['subjek' => $barang, 'utas' => \App\Support\Diskusi::utas($barang), 'jenis' => 'barang'])
+            </div>
+        </div>
+    </div>
 </div>
 
 <!-- Modal untuk menampilkan gambar -->

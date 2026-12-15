@@ -53,6 +53,18 @@ Detail lengkap: [docs/CHANGES_v1.7.md](docs/CHANGES_v1.7.md). Endpoint lama tida
 - Login web: akun arsip ditolak; role tanpa izin tidak lagi tetap login setelah ditolak (S9); session lama yang tidak berhak dikeluarkan; session id diperbarui saat login
 - Perintah `token:prune-idle` (terjadwal harian) menghapus token yang tidak dipakai > 60 hari
 
+## [1.10.0] - [2026-12-15]
+
+Detail: [docs/CHANGES_v1.10.md](docs/CHANGES_v1.10.md). Panel web saja; API tidak berubah.
+
+### Added
+- Pesan pribadi 1-lawan-1 (`/pesan`) untuk semua akun yang bisa login web; isi terenkripsi di DB (APP_KEY), hanya dua peserta yang bisa membaca; badge belum dibaca di navbar & sidebar
+- Diskusi terbuka pada data barang (`/komentar/barang/{id}`, kartu Diskusi di detail barang, jumlah di Daftar Barang) dengan `@mention`; hak akses = hak melihat datanya
+- Lonceng notifikasi (`/notifikasi`, tabel `notifications`): di-tag & komentar baru di diskusi yang diikuti; Telegram untuk yang di-tag
+
+### Security
+- APP_KEY jangan diganti: pesan lama tidak bisa didekripsi dengan kunci baru (Laravel 10)
+
 ## [1.9.2] - [2026-12-15]
 
 ### Added

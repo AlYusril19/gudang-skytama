@@ -58,4 +58,10 @@ class Barang extends Model
     {
         return $this->hasMany(Galeri::class, 'barang_id');
     }
+
+    /** Diskusi panel (v1.10). Tidak pernah di-load di API, jadi JSON barang tidak berubah. */
+    public function komentar()
+    {
+        return $this->morphMany(Komentar::class, 'komentar');
+    }
 }

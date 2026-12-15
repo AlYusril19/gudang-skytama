@@ -141,6 +141,26 @@ Sejak v1.7 staff login web secara normal (punya izin `beranda.staff`) dan langsu
 
 ---
 
+### 2.5 Pesan, diskusi, notifikasi (v1.10) — grup `auth` + `akun.web`, tanpa izin khusus
+
+| Method | URI | Nama | Keterangan |
+|---|---|---|---|
+| GET | `/pesan` | `pesan.index` | Daftar percakapan + pilih lawan bicara |
+| GET | `/pesan/jumlah` | `pesan.jumlah` | JSON `{pesan, notifikasi}` belum dibaca (badge; throttle 120/menit) |
+| POST | `/pesan/mulai/{user}` | `pesan.mulai` | Buat/buka percakapan; lawan harus bisa login web, selain itu 404 |
+| GET | `/pesan/{percakapan}` | `pesan.show` | Isi percakapan (200 terakhir), tandai dibaca. Bukan peserta → 404 |
+| GET | `/pesan/{percakapan}/baru?setelah=id` | `pesan.baru` | Polling JSON: pesan baru, `dibaca_sampai`, `belum_total` |
+| POST | `/pesan/{percakapan}` | `pesan.kirim` | `isi` (maks 2000). JSON bila `Accept: application/json`, selain itu redirect. Lawan nonaktif → 422 |
+| GET | `/komentar/{jenis}/{id}` | `komentar.show` | Halaman diskusi. `jenis` ∈ `Diskusi::JENIS` (kini `barang`); tanpa izin melihat data → 403 |
+| POST | `/komentar/{jenis}/{id}` | `komentar.store` | `isi` (maks 2000), `mention[]` (id user). Tag user tanpa akses → error validasi |
+| GET | `/komentar/{jenis}/{id}/pengguna?q=` | `komentar.pengguna` | JSON kandidat @mention (maks 8) |
+| DELETE | `/komentar/hapus/{komentar}` | `komentar.destroy` | Hanya penulis (403 untuk orang lain); soft delete |
+| GET | `/notifikasi` | `notifikasi.index` | Notifikasi milik sendiri, 30/halaman |
+| GET | `/notifikasi/{id}/buka` | `notifikasi.buka` | Tandai dibaca + redirect ke path internal di `data.url` |
+| POST | `/notifikasi/baca-semua` | `notifikasi.bacaSemua` | Tandai semua dibaca |
+
+Detail & batasan: [CHANGES_v1.10.md](CHANGES_v1.10.md).
+
 ## 3. Endpoint AJAX internal (dipakai view Blade)
 
 Semua butuh session login dengan izin terkait (lihat §2) dan token CSRF untuk method non-GET.

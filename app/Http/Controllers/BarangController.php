@@ -73,6 +73,7 @@ class BarangController extends Controller
         ->orderByRaw("status = 'aktif' DESC")
         ->orderBy('populer', 'desc')
         ->selectRaw('*, stok <= stok_minimal AS is_stok_minim, status = "aktif" AS is_aktif, nama_barang not like "%second%" AS isnot_second')
+        ->withCount('komentar') // v1.10: jumlah diskusi per baris; setelah selectRaw supaya SQL-nya "*, ..., (count)"
         ->orderBy($orderBy, $direction)
         ->get();
 

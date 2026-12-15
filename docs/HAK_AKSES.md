@@ -105,6 +105,11 @@ Logo E-Gudang mengarah ke `HakAksesGudang::halamanAwal()` (cadangan: Profil), bu
 - **Kondisi Stok → Stok Rusak & Second / Barang Hilang** (v1.8; izin `stok_kondisi.lihat` / `barang_hilang.lihat`).
 - **Katalog Online → Order Masuk / Setting Katalog / Buka Katalog** (v1.9; izin `order.lihat` / `katalog.atur`).
 
+- **Akun → Pesan** (badge belum dibaca) dan **Akun → Notifikasi** (v1.10): semua user yang login web, tanpa izin.
+  Ikon pesan + lonceng juga ada di navbar. Diskusi data tidak punya izin sendiri: ikut izin melihat datanya
+  (barang → `barang.lihat`, lihat `Support/Diskusi::JENIS`). Sengaja tidak ada izin baru, karena memberi izin ke role
+  tanpa akses web (mitra/magang) akan membuat role itu bisa login web.
+
 - **Beranda Staff** di menu admin hanya untuk role yang **dicentang** `beranda.staff` di panel (bawaan: staff).
   Superadmin tidak melihat menu ini (cek `HakAksesGudang::diberikanKeRole()`, bukan `@can`), walau rute `/staff` tetap bisa ia buka.
 
