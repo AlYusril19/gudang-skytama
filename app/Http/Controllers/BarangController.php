@@ -10,22 +10,54 @@ use Illuminate\Support\Facades\Storage;
 
 class BarangController extends Controller
 {
+    /** Kolom yang boleh dipakai untuk ?order_by= (selain ini memakai default nama_barang). */
+    private const SORTABLE = [
+        'nama_barang', 'kode_barang', 'stok', 'terjual', 'harga_jual', 'harga_beli',
+        'populer', 'stok_minimal', 'status', 'created_at', 'updated_at', 'id',
+    ];
+
+    /** Ambil order_by & direction yang aman dari request. */
+    private function sorting(Request $request): array
+    {
+        $orderBy = $request->get('order_by', 'nama_barang');
+        $direction = strtolower((string) $request->get('direction', 'asc'));
+
+        return [
+            in_array($orderBy, self::SORTABLE, true) ? $orderBy : 'nama_barang',
+            $direction === 'desc' ? 'desc' : 'asc',
+        ];
+    }
+
+    /** Query dasar API barang: relasi kategori+galeri, filter nama, opsional tanpa arsip. */
+    private function barangApiQuery(Request $request, bool $tanpaArsip)
+    {
+        $search = trim((string) $request->get('search'));
+
+        return Barang::with('kategori', 'galeri')
+            ->when($search !== '', fn ($query) => $query->where('nama_barang', 'like', "%{$search}%"))
+            ->when($tanpaArsip, fn ($query) => $query->where('status', '!=', Barang::STATUS_ARSIP));
+    }
+
     /**
      * Display a listing of the resource.
      */
     public function index(Request $request)
     {
-        $orderBy = $request->get('order_by', 'nama_barang');
-        $direction = $request->get('direction', 'asc');
-        $search = $request->get('search');
+        [$orderBy, $direction] = $this->sorting($request);
+        $search = trim((string) $request->get('search'));
         $status = $request->get('status'); // Tambahkan parameter untuk status
         $stokMinimal = $request->has('stok_minimal');
         $kategori = $request->get('kategori'); // Tambahkan parameter untuk status
 
         $kategoris = Kategori::all();
 
-        $barangs = Barang::when($search, function ($query, $search) {
-            return $query->where('nama_barang', 'like', "%{$search}%");
+        // Eager load kategori & galeri: view memakai keduanya per baris (sebelumnya N+1 query).
+        $barangs = Barang::with('kategori', 'galeri')
+        ->when($search !== '', function ($query) use ($search) {
+            return $query->where(function ($q) use ($search) {
+                $q->where('nama_barang', 'like', "%{$search}%")
+                  ->orWhere('kode_barang', 'like', "%{$search}%");
+            });
         })
         ->when($status, function ($query, $status) {
             return $query->where('status', $status);
@@ -174,7 +206,7 @@ class BarangController extends Controller
             }
             return redirect()->route('barang.show', $barang->id )->with('success', 'Barang ' . $message . 'berhasil diupdate');
         } catch (\Exception $e) {
-            return redirect()->route('barang.edit')->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
+            return redirect()->route('barang.edit', $id)->withInput()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
         }
     }
 
@@ -242,88 +274,104 @@ class BarangController extends Controller
     /*  */
     public function getBarangs(Request $request)
     {
-        $orderBy = $request->get('order_by', 'nama_barang');  // Default sorting by nama_barang
-        $direction = $request->get('direction', 'asc');       // Default direction is ascending
-        $search = $request->get('search');  // Ambil parameter pencarian
+        [$orderBy, $direction] = $this->sorting($request);
 
-        // Query dengan pencarian dan pengurutan
-        $barangs = Barang::with('kategori', 'galeri')->when($search, function ($query, $search) {
-                return $query->where('nama_barang', 'like', "%{$search}%");
-            })
-            ->whereRaw('status != "arsip"')
+        $barangs = $this->barangApiQuery($request, true)
             ->orderBy($orderBy, $direction)
             ->get();
 
-        // Kembalikan sebagai JSON response
         return response()->json($barangs);
     }
+
     public function getBarangsGlobal(Request $request)
     {
-        $orderBy = $request->get('order_by', 'nama_barang');  // Default sorting by nama_barang
-        $direction = $request->get('direction', 'asc');       // Default direction is ascending
-        $search = $request->get('search');  // Ambil parameter pencarian
+        [$orderBy, $direction] = $this->sorting($request);
 
-        // Query dengan pencarian dan pengurutan
-        $barangs = Barang::with('kategori', 'galeri')->when($search, function ($query, $search) {
-                return $query->where('nama_barang', 'like', "%{$search}%");
-            })
+        $barangs = $this->barangApiQuery($request, false)
             ->orderBy($orderBy, $direction)
             ->get();
 
-        // Kembalikan sebagai JSON response
         return response()->json($barangs);
     }
+
     public function getBarangsKembali(Request $request)
     {
-        $orderBy = $request->get('order_by', 'nama_barang');  // Default sorting by nama_barang
-        $direction = $request->get('direction', 'asc');       // Default direction is ascending
+        [$orderBy, $direction] = $this->sorting($request);
 
-        // Query dengan pencarian dan pengurutan
         $barangs = Barang::where('retur', 1)
-                ->where('status', '!=', 'arsip')  // Status tidak sama dengan arsip
+                ->where('status', '!=', Barang::STATUS_ARSIP)
                 ->orderBy($orderBy, $direction)
                 ->get();
 
-        // Kembalikan sebagai JSON response
+        return response()->json($barangs);
+    }
+
+    /**
+     * GET /api/get-barang-second (v1.8): barang non-arsip yang punya stok second, untuk dipilih teknisi
+     * sebagai barang keluar kondisi second. Endpoint baru; endpoint barang lama tidak berubah.
+     */
+    public function getBarangsSecondApi(Request $request)
+    {
+        [$orderBy, $direction] = $this->sorting($request);
+
+        $barangs = Barang::where('stok_second', '>', 0)
+                ->where('status', '!=', Barang::STATUS_ARSIP)
+                ->orderBy($orderBy, $direction)
+                ->get()
+                ->each(fn ($b) => $b->makeVisible(['stok_second', 'harga_second']));
+
         return response()->json($barangs);
     }
 
     /*  */
-    /* BARANG API */
+    /* BARANG API PUBLIK (tanpa token) */
     /*  */
     public function getBarangsPublic(Request $request)
     {
-        $orderBy = $request->get('order_by', 'nama_barang');  // Default sorting by nama_barang
-        $direction = $request->get('direction', 'asc');       // Default direction is ascending
-        $search = $request->get('search');  // Ambil parameter pencarian
+        [$orderBy, $direction] = $this->sorting($request);
 
-        // Query dengan pencarian dan pengurutan
-        $barangs = Barang::with('kategori', 'galeri')->when($search, function ($query, $search) {
-                return $query->where('nama_barang', 'like', "%{$search}%");
-            })
-            ->whereRaw('status != "arsip"')
+        $barangs = $this->barangApiQuery($request, true)
             ->orderBy('populer', 'desc')
             ->orderBy($orderBy, $direction)
             ->get();
 
-        // Kembalikan sebagai JSON response
         return response()->json(
-            $barangs->map(function ($barang) {
-                return [
-                    'id' => $barang->id,
-                    'kategori' => $barang->kategori->nama_kategori ?? null,
-                    'nama_barang' => $barang->nama_barang,
-                    'stok' => $barang->stok,
-                    'terjual' => $barang->terjual,
-                    'harga_jual' => $barang->harga_jual,
-                    'harga_lama' => $barang->harga_lama,
-                    'deskripsi' => $barang->deskripsi,
-                    'created_at' => $barang->created_at,
-                    'updated_at' => $barang->updated_at,
-                    'galeri' => $barang->galeri,
-                ];
-            })
+            $barangs->map(fn ($barang) => [
+                'id' => $barang->id,
+                'kategori' => $barang->kategori->nama_kategori ?? null,
+                'nama_barang' => $barang->nama_barang,
+                'stok' => $barang->stok,
+                'terjual' => $barang->terjual,
+                'harga_jual' => $barang->harga_jual,
+                'harga_lama' => $barang->harga_lama,
+                'deskripsi' => $barang->deskripsi,
+                'created_at' => $barang->created_at,
+                'updated_at' => $barang->updated_at,
+                'galeri' => $barang->galeri,
+            ])
         );
+    }
 
+    /*  */
+    /* API TAMBAHAN (v1.7) */
+    /*  */
+
+    /** GET /api/get-barang/{id} — satu barang lengkap dengan kategori & galeri. */
+    public function getBarangById(string $id)
+    {
+        return response()->json(Barang::with('kategori', 'galeri')->findOrFail($id));
+    }
+
+    /** GET /api/get-stok-minim — barang aktif yang stoknya <= stok_minimal. */
+    public function getStokMinim()
+    {
+        $barangs = Barang::with('kategori')
+            ->where('status', Barang::STATUS_AKTIF)
+            ->whereColumn('stok', '<=', 'stok_minimal')
+            ->where('nama_barang', 'not like', '%second%')
+            ->orderBy('stok')
+            ->get();
+
+        return response()->json($barangs);
     }
 }

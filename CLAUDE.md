@@ -1,0 +1,112 @@
+# Panduan Agent AI — Web Gudang
+
+Baca file ini dulu. Isinya cukup untuk mulai mengubah fitur tanpa membaca seluruh kode:
+aturan yang tidak boleh dilanggar, peta file, dan cara membuktikan perubahan aman.
+Detail ada di [docs/](docs/README.md); peta "fitur → file" ada di [docs/CODE_MAP.md](docs/CODE_MAP.md).
+
+## 1. Sistem ini apa
+
+- Laravel 10, PHP 8.2 (XAMPP, Windows), MySQL, Blade + template Sneat, Sanctum untuk token API.
+- Web Gudang = **sumber data utama** untuk user, barang/stok, penjualan (barang keluar), pembelian
+  (barang masuk), customer, supplier, dan notifikasi Telegram.
+- Dipakai **produksi setiap hari**. Dua web lain mengambil datanya lewat API:
+
+| Web | Folder lokal | Port dev | DB clone | Memakai API gudang untuk |
+|---|---|---|---|---|
+| Gudang (ini) | `C:\xampp\htdocs\gudang-by-claude` | 8000 | `gudang_skytama_by_claude` | — |
+| Teknisi | `C:\xampp\htdocs\teknisi-by-claude` | 8080 | `teknisi_by_claude` | login v1, data barang/user/customer, catat & batalkan stok saat laporan di-Accept/Cancel, Telegram, portal mitra |
+| Billing | `C:\xampp\htdocs\billing - by Claude` | 8081 | `by_claude_billing` | hanya `auth/login`, `auth/me`, `auth/logout`, `user/update` |
+
+Daftar endpoint per pemakai: [docs/CODE_MAP.md §4](docs/CODE_MAP.md#4-endpoint-api--siapa-pemakainya).
+
+## 2. Aturan wajib (dari owner)
+
+1. **Jangan ubah struktur atau alur yang sudah berjalan.** Perubahan harus kompatibel ke belakang:
+   pemanggil yang sah mendapat respons yang sama persis.
+2. **Perubahan API yang memaksa teknisi/billing ikut berubah** → tulis dampaknya per aplikasi di
+   docs, beri tahu owner, dan **minta persetujuan dulu**. Bila disetujui, perbaiki juga kode
+   teknisi/billing, lalu jalankan test suite mereka.
+3. Bila sistem lama harus diganti, pertahankan yang lama (jadi arsip, tetap bisa dibaca) dan bangun
+   yang baru berdampingan. Hanya bila memang mendesak.
+4. **Database:** uji hanya di clone `*_by_claude`. Jangan pernah menyentuh `gudang_skytama` (asli)
+   atau DB `billing` asli. Tidak ada perintah destruktif (`migrate:fresh`, `db:wipe`, `TRUNCATE`).
+5. Jangan menampilkan atau menyimpan isi `.env`, password, atau token (termasuk di docs dan log).
+6. Jangan commit kecuali diminta owner. Jangan ubah migration yang sudah ada; buat migration baru.
+7. Jangan menghentikan server dev milik owner (port 8000/8080/8081). Untuk uji paralel pakai port lain
+   (mis. 8097) lalu matikan proses yang Anda buat sendiri.
+8. `resources/views/admin/user-edit.blade.php` berisi perubahan owner yang belum di-commit — jangan
+   ditimpa.
+
+## 3. Peta cepat
+
+| Butuh | Lihat |
+|---|---|
+| Fitur X ada di file mana | [docs/CODE_MAP.md](docs/CODE_MAP.md) |
+| Kontrak request/response API | [docs/API.md](docs/API.md) (§3 ringkasan, §11 format error) |
+| Rute panel web & AJAX, pencarian, paginasi | [docs/WEB_ROUTES.md](docs/WEB_ROUTES.md) |
+| Tabel, kolom, relasi, index | [docs/DATABASE.md](docs/DATABASE.md) |
+| Role, izin, login web, profil | [docs/HAK_AKSES.md](docs/HAK_AKSES.md) |
+| Alur stok & harga, siklus request | [docs/ARCHITECTURE.md §4–6](docs/ARCHITECTURE.md#6-alur-bisnis-inti) |
+| Bug/risiko yang masih terbuka | [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) |
+| Riwayat keputusan v1.7 & dampak ke teknisi/billing | [docs/CHANGES_v1.7.md](docs/CHANGES_v1.7.md) |
+| Katalog online B2B (v1.9): desain, keputusan, deploy | [docs/CHANGES_v1.9.md](docs/CHANGES_v1.9.md) |
+| Graf kode | `graphify-out/GRAPH_REPORT.md`, `graphify-out/graph.html` (bisa basi; cek file aslinya) |
+
+## 4. Pola yang dipakai di kode (ikuti, jangan buat pola baru)
+
+- **Izin panel web:** middleware `izin:<kode>` (beberapa kode dipisah koma = salah satu cukup).
+  Katalog kode di `app/Support/HakAksesGudang.php`; cek di Blade/controller dengan
+  `HakAksesGudang::boleh($user, 'kode')`. Superadmin selalu lolos. Izin baru → tambah ke katalog,
+  migration baru untuk baris bawaan, lalu `PermissionSeeder` (lihat [CODE_MAP §5](docs/CODE_MAP.md#5-resep-perubahan-umum)).
+- **Sesi web:** grup panel memakai `auth` + `akun.web` (akun arsip / tanpa izin dikeluarkan).
+- **API:** grup `auth:sanctum` + `akun.aktif` (token akun nonaktif → 401). Endpoint yang mengubah stok
+  ditambah `bukan.mitra` (mitra → 403). Format respons tiap endpoint berbeda dan **harus dipertahankan**
+  (lihat API.md §11) — jangan "merapikan" format lama.
+- **Tulis stok dari API** (`storeApi` penjualan/pembelian): satu kali per `laporan_id`, di dalam
+  transaksi, kunci baris barang berurutan id (`Concerns/RecordsOncePerLaporan`). Kiriman ulang isi sama
+  → 200 `duplikat:true`; isi beda → 409.
+- **Daftar transaksi panel:** `paginate(self::PER_PAGE)->withQueryString()` (100/halaman); pencarian
+  `orWhere` selalu dibungkus `where(function…)` supaya filter jenis halaman tidak bocor.
+- **Telegram:** token bot disimpan lewat paket `qcod/laravel-settings` (`settings('token_bot')`, menu
+  Setting, izin `setting.bot`). Kirim pesan: helper `sendTelegramMessage($pesan, $chatId)` di
+  `app/Helpers/helpers.php` atau controller `SendMessageTelegram` (API: `chat_id` dari pemanggil).
+- **Katalog online (v1.9):** rute publik di `routes/katalog.php`; login mitra pakai guard `katalog`
+  (`Katalog::mitra()`), bukan `auth`. Order tidak memotong stok; stok semu = order `baru`
+  (`Katalog::dipesan()`); konfirmasi admin → penjualan biasa lewat `Katalog::catatPenjualan()`.
+  Throttle publik pakai limiter bernama (`throttle:katalog-*`), bukan `throttle:x,y`.
+- **Penamaan:** bahasa Indonesia untuk method/variabel baru (`kunciBarang`, `halamanAwal`), komentar
+  singkat menjelaskan *mengapa*.
+
+## 5. Menjalankan & menguji
+
+```bash
+php artisan migrate            # di DB clone saja; aman dijalankan ulang
+php artisan db:seed --class=PermissionSeeder   # sinkron katalog izin (idempoten)
+php artisan route:list --path=api
+php artisan test               # hanya contoh bawaan; uji utama = perbandingan sebelum/sesudah
+php artisan token:prune-idle --dry-run
+php artisan server:cek          # kesehatan server (ekstensi, paket, migration, scheduler); exit 1 bila gagal
+```
+
+Cara membuktikan perubahan aman (dipakai di v1.7):
+
+1. **Sebelum mengubah**, simpan respons semua `GET /api/*` dengan token tiap jenis akun
+   (staff, magang, admin, superadmin, operator, mitra, akun arsip) ke file di scratchpad.
+2. Ubah kode, ulangi, bandingkan (abaikan `updated_at`). Harus identik kecuali yang memang disengaja.
+3. Untuk endpoint tulis, uji di clone lalu kembalikan stok/data seperti semula.
+4. Bila menyentuh kontrak API: jalankan test teknisi (`php artisan test` di folder teknisi) dan
+   `php artisan test tests/Feature/Auth` di billing.
+5. Hapus token uji yang Anda buat. Cek `:8000/api/ping`, `:8000/login`, `:8080/login`, `:8081/login` → 200.
+
+## 6. Setelah mengubah — dokumen yang wajib ikut diperbarui
+
+| Jenis perubahan | Perbarui |
+|---|---|
+| Endpoint API (baru/berubah) | `docs/API.md` (§3 + bagiannya), `docs/CODE_MAP.md §4`, dan bila pemakai terdampak: catatan dampak per aplikasi + minta izin owner |
+| Rute web / izin | `docs/WEB_ROUTES.md`, `docs/HAK_AKSES.md`, `docs/CODE_MAP.md` |
+| Tabel/kolom/index | `docs/DATABASE.md` |
+| Bug ditemukan/diperbaiki | `docs/KNOWN_ISSUES.md` |
+| Rilis | `CHANGELOG.md` (blok `## [x.y.z] - [tanggal]` + `### Added/Fixed/Security`) |
+| File/pola baru | baris di `docs/CODE_MAP.md` dan, bila pola, §4 file ini |
+
+Tulis docs dalam bahasa Indonesia, kalimat pendek, sebutkan file + method (`Controller@method`).

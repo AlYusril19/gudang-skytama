@@ -2,14 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\HakAksesGudang;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
+    /** Role yang boleh dibuat/diubah dari panel (superadmin sengaja tidak termasuk). */
+    private const ALLOWED_ROLES = ['admin', 'operator', 'staff', 'mitra', 'magang'];
+
     /**
      * Display a listing of the resource.
      */
@@ -17,9 +22,17 @@ class UserController extends Controller
     {
         $status = $request->get('status', 'aktif');
         $role   = $request->get('role');
+        $search = trim((string) $request->get('search'));
 
         $users = User::query()
-            ->where('status', $status);
+            ->where('status', $status)
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                      ->orWhere('email', 'like', "%{$search}%")
+                      ->orWhere('nohp', 'like', "%{$search}%");
+                });
+            });
 
         if ($role) {
             // Jika role dipilih
@@ -35,7 +48,10 @@ class UserController extends Controller
 
         $users = $users->orderBy('created_at', 'desc')->get();
 
-        return view('admin.users-index', compact('users'));
+        $route = route('users.index');
+        $titleSearch = 'Cari User (nama / email / HP)';
+
+        return view('admin.users-index', compact('users', 'route', 'titleSearch'));
     }
 
     /**
@@ -43,13 +59,7 @@ class UserController extends Controller
      */
     public function create()
     {
-        $allowedRoleUser = [
-            'admin',
-            'operator',
-            'staff',
-            'mitra',
-            'magang'
-        ];
+        $allowedRoleUser = self::ALLOWED_ROLES;
         return view('admin.user-create', compact('allowedRoleUser')); // Buat view untuk form tambah user
     }
 
@@ -58,24 +68,18 @@ class UserController extends Controller
      */
     public function store(Request $request)
     {
-        $allowedRoleUser = [
-            'admin',
-            'operator',
-            'staff',
-            'mitra',
-            'magang'
-        ];
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
             'nohp' => 'required|string|max:13',
             'password' => 'required|string|min:8|confirmed',
-            'role' => ['required', Rule::in($allowedRoleUser)],
+            'role' => ['required', Rule::in(self::ALLOWED_ROLES)],
         ]);
 
         User::create([
             'name' => $request->name,
             'email' => $request->email,
+            'nohp' => $request->nohp,
             'password' => Hash::make($request->password),
             'role' => $request->role,
         ]);
@@ -97,14 +101,7 @@ class UserController extends Controller
     public function edit(string $id)
     {
         $user = User::findOrFail($id);
-
-        $allowedRoleUser = [
-            'admin',
-            'operator',
-            'staff',
-            'mitra',
-            'magang'
-        ];
+        $allowedRoleUser = self::ALLOWED_ROLES;
 
         return view('admin.user-edit', compact(
             'user',
@@ -117,16 +114,8 @@ class UserController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        $allowedRoleUser = [
-            'admin',
-            'operator',
-            'staff',
-            'mitra',
-            'magang'
-        ];
-
         $request->validate([
-            'role' => ['required', Rule::in($allowedRoleUser)],
+            'role' => ['required', Rule::in(self::ALLOWED_ROLES)],
         ]);
 
         $user = User::findOrFail($id);
@@ -145,11 +134,25 @@ class UserController extends Controller
     public function destroy(string $id)
     {
         $users = auth()->user();
-        if ($users->role != 'superadmin') {
+        if (! HakAksesGudang::boleh($users, 'user.hapus')) { // v1.7: dulu role == superadmin; kini izin (bawaan hanya superadmin)
             return redirect()->back()->with('error', 'Hanya superadmin yang dapat menghapus data ini');
         }
         $user = User::findOrFail($id);
-        $user->delete();
+        if ($user->id === $users->id) {
+            return redirect()->route('users.index')->with('error', 'Akun yang sedang dipakai tidak bisa dihapus.');
+        }
+        // Hapus permanen hanya bila user belum dipakai (gudang & teknisi). FK ON DELETE CASCADE akan ikut menghapus
+        // penjualan/pembelian/customer/absensi miliknya tanpa mengembalikan stok.
+        $alasan = \App\Support\PemakaianUser::alasanTidakBisaDihapus($user);
+        if ($alasan) {
+            return redirect()->route('users.index')->with('error',
+                "User {$user->name} tidak bisa dihapus karena masih dipakai: " . implode('; ', $alasan)
+                . '. Ubah statusnya menjadi Arsip: akun tidak bisa login lagi, datanya tetap.');
+        }
+        DB::transaction(function () use ($user) {
+            $user->tokens()->delete(); // token API tidak punya FK, bersihkan agar tidak yatim
+            $user->delete();
+        });
 
         return redirect()->route('users.index')->with('success', 'User berhasil dihapus');
     }
@@ -243,19 +246,20 @@ class UserController extends Controller
     }
 
     public function apiTeknisi($id) {
-        $teknisi = User::where('role', 'staff')
-            ->where('id', '!=', $id)
-            ->where('status', 'aktif')
-            ->get();
-        return response()->json($teknisi);
+        return response()->json($this->rekanAktif('staff', $id));
     }
 
     public function apiHelper($id) {
-        $teknisi = User::where('role', 'magang')
-            ->where('id', '!=', $id)
+        return response()->json($this->rekanAktif('magang', $id));
+    }
+
+    /** User aktif dengan role tertentu, kecuali user yang sedang meminta. */
+    private function rekanAktif(string $role, $exceptId)
+    {
+        return User::where('role', $role)
+            ->where('id', '!=', $exceptId)
             ->where('status', 'aktif')
             ->get();
-        return response()->json($teknisi);
     }
     public function apiUserAdmin() {
         $users = User::where('role', 'admin')

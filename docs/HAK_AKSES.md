@@ -1,0 +1,225 @@
+# Hak Akses Role & Profil User — Web Gudang (v1.7)
+
+Tanggal: 2026-12-13. Diuji di database clone `gudang_skytama_by_claude`.
+
+**Ringkasnya:** setiap role sekarang punya daftar izin halaman yang bisa dicentang superadmin di menu
+**Account Settings → Hak Akses Role** (`/admin/hak-akses`). Izin awal hasil migration sama dengan akses
+lama, jadi setelah deploy tidak ada yang kehilangan akses. Setiap user juga punya halaman **Profil Saya**
+(`/profil`) untuk mengubah datanya sendiri.
+
+> **API tidak berubah.** Izin ini hanya berlaku untuk halaman web gudang. `routes/api.php` tidak memakai
+> izin ini, karena role efektif user di teknisi (tabel `peran_user`) bisa berbeda dari role di gudang
+> (contoh: user magang #12 di gudang adalah `magang_admin` di teknisi). Teknisi dan billing **tidak perlu
+> diubah**.
+
+---
+
+## 1. Cara kerja
+
+| Bagian | Lokasi |
+|---|---|
+| Katalog izin, izin bawaan, logika cek | [app/Support/HakAksesGudang.php](../app/Support/HakAksesGudang.php) |
+| Middleware rute `izin:kode1,kode2` (cukup salah satu) | [app/Http/Middleware/IzinMiddleware.php](../app/Http/Middleware/IzinMiddleware.php) |
+| Middleware `akun.web`: keluarkan session akun nonaktif / role tanpa izin | [app/Http/Middleware/AkunWebAktif.php](../app/Http/Middleware/AkunWebAktif.php) |
+| Login web (cek status & izin) | `Auth\LoginController@login` (login API tidak diubah) |
+| `@can('kode')` di Blade (lewat `Gate::before`, hanya untuk kode di katalog) | [app/Providers/AuthServiceProvider.php](../app/Providers/AuthServiceProvider.php) |
+| Panel superadmin | `HakAksesController`, view `admin/hak-akses.blade.php` |
+| Profil | `ProfilController`, view `profil/edit.blade.php` |
+| Tabel | `permissions`, `role_permissions` (lihat [DATABASE.md](DATABASE.md#permissions-v17)) |
+
+Aturan:
+
+- Role tetap kolom `users.role`. Tidak ada tabel role baru dan role user tidak diubah.
+- `superadmin` **selalu** punya semua izin dan tidak bisa dicabut, supaya tidak ada yang terkunci.
+- Panel Hak Akses hanya untuk superadmin (`role:superadmin`). Izin ini tidak bisa didelegasikan.
+- Belum login → redirect `/login`; login tetapi tidak punya izin → **403** "Anda tidak memiliki akses ke
+  halaman ini." Ini sama dengan perilaku `RoleMiddleware` lama.
+- Bila tabel izin belum dimigrasi (kode sudah di-deploy, `migrate` belum jalan), sistem memakai peta bawaan
+  di kode. Jadi urutan deploy kode/migrate tidak membuat panel terkunci.
+- Peta izin dibaca sekali per request (tanpa cache persisten), jadi perubahan di panel langsung berlaku.
+
+## 2. Katalog izin & bawaan
+
+Kolom "bawaan" = hasil migration = akses lama (`role:admin,superadmin` untuk panel, `role:staff` untuk `/staff`).
+
+| Kode | Rute | admin | operator | staff | mitra | magang |
+|---|---|:-:|:-:|:-:|:-:|:-:|
+| `dashboard.lihat` | `/admin/dashboard*` | ✔ | | | | |
+| `barang.lihat` | `barang.index`, `barang.show` | ✔ | | | | |
+| `barang.kelola` | `barang.create/store/edit/update/destroy`, `barang.toggleStatus`, `delete-image` | ✔ | | | | |
+| `kategori.kelola` | `/admin/kategori*` | ✔ | | | | |
+| `pembelian.lihat` | `pembelian.index`, `pembelian.show` | ✔ | | | | |
+| `pembelian.kelola` | `pembelian.create/store/edit/update/destroy`, `pembelian.getHargaBeli` | ✔ | | | | |
+| `penjualan.lihat` | `penjualan.index`, `penjualan.show` | ✔ | | | | |
+| `penjualan.kelola` | `penjualan.create/store/edit/update/destroy`, `/get-harga-jual`, `/get-stok/{id}` | ✔ | | | | |
+| `barang_masuk.lihat` | `pembelian.indexBarangMasuk` | ✔ | | | | |
+| `barang_keluar.lihat` | `penjualan.indexBarangKeluar` | ✔ | | | | |
+| `customer.kelola` | `/admin/customer*` | ✔ | | | | |
+| `supplier.kelola` | `/admin/supplier*` (`supplier.store` juga boleh dengan `pembelian.kelola`: tambah supplier cepat dari form pembelian) | ✔ | | | | |
+| `user.kelola` | `/admin/users*`, `user.toggleStatus` | ✔ | | | | |
+| `user.hapus` | hapus akun di `users.destroy` (dicek di `UserController@destroy`) | | | | | |
+| `setting.kelola` | `/admin/setting*` (simpan setting) | ✔ | | | | |
+| `setting.bot` | halaman & menu Setting Bot (`SettingController@index`) | | | | | |
+| `server.kesehatan` | halaman & menu Kesehatan Server (`KesehatanServerController@index`, v1.8.3) | | | | | |
+| `customer.hapus` | hapus di `customer.destroy` (dicek di `CustomerController@destroy`) | | | | | |
+| `transaksi.hapus_semua` | hapus penjualan/pembelian yang dicatat user lain (`destroy` web). Tanpa izin ini hanya milik sendiri | | | | | |
+| `beranda.staff` | `/staff` | | | ✔ | | |
+| `stok_kondisi.lihat` | `stok-kondisi.index` (v1.8) | ✔* | | | | |
+| `stok_kondisi.kelola` | `stok-kondisi.store/harga/destroy` (v1.8) | ✔* | | | | |
+| `barang_hilang.lihat` | `barang-hilang.index` (v1.8) | ✔* | | | | |
+| `barang_hilang.kelola` | `barang-hilang.store/destroy` (v1.8) | ✔* | | | | |
+| `order.lihat` | `katalog-order.index/show/bukti` (v1.9) | ✔** | | | | |
+| `order.kelola` | `katalog-order.konfirmasi/status/batal/update` (v1.9) | ✔** | | | | |
+| `katalog.atur` | `/admin/katalog-setting*` (v1.9) | ✔** | | | | |
+
+\* v1.8: diberikan ke admin oleh migration `2026_12_15_000002_add_izin_kondisi_stok` (keputusan owner), bukan lewat
+`BAWAAN` (yang tidak boleh diubah).
+
+\*\* v1.9: diberikan ke admin oleh migration `2026_12_17_000002_add_izin_katalog`.
+
+**Mitra di katalog online (v1.9).** Role `mitra` tetap tidak bisa masuk panel. Mitra login di katalog lewat guard
+terpisah `katalog` (`Katalog\AkunMitraController@masuk`, email/No HP + password akun yang sama dengan portal mitra
+teknisi). Sesi katalog tidak memberi akses panel, dan akun selain mitra ditolak login katalog.
+
+Superadmin: semua (termasuk `/staff`, yang dulu 403 untuk superadmin).
+
+**Tahap 2 (setelah izin owner):** aturan yang dulu ditulis `role == 'superadmin'` di controller kini memakai
+izin `user.hapus`, `customer.hapus`, `transaksi.hapus_semua`, `setting.bot`. Bawaannya tidak diberikan ke role
+mana pun, jadi tetap hanya superadmin seperti dulu, tetapi kini bisa didelegasikan dari panel. Pesan
+penolakan tidak berubah. Ini hanya untuk aksi web; `penjualan-destroy`/`pembelian-destroy` di API tidak
+diubah.
+
+Menambah izin baru: tambahkan kode di `HakAksesGudang::IZIN` (dan `BAWAAN` bila perlu), pasang
+`->middleware('izin:kode')` di rute, lalu jalankan `php artisan db:seed --class=PermissionSeeder`. Seeder aman
+diulang: hanya menambah kode baru (sekaligus memberi ke role bawaan) dan tidak menimpa centang superadmin.
+
+## 3. Menu
+
+`layouts/app_sneat.blade.php` dan `layouts/app_sneat_client.blade.php` menyembunyikan menu tanpa izin
+(grup induk ikut hilang bila semua submenu tersembunyi). Menu baru:
+
+- **Account Settings → Profil Saya** (semua user) dan link profil di dropdown avatar. Avatar memakai foto
+  profil user bila ada.
+- **Account Settings → Hak Akses Role** (hanya superadmin).
+- **Kondisi Stok → Stok Rusak & Second / Barang Hilang** (v1.8; izin `stok_kondisi.lihat` / `barang_hilang.lihat`).
+- **Katalog Online → Order Masuk / Setting Katalog / Buka Katalog** (v1.9; izin `order.lihat` / `katalog.atur`).
+
+- **Beranda Staff** di menu admin hanya untuk role yang **dicentang** `beranda.staff` di panel (bawaan: staff).
+  Superadmin tidak melihat menu ini (cek `HakAksesGudang::diberikanKeRole()`, bukan `@can`), walau rute `/staff` tetap bisa ia buka.
+
+**Tombol aksi di dalam halaman** (tahap 2) ikut menyesuaikan izin: Tambah/Edit/Hapus di daftar barang,
+kategori, pembelian, penjualan, customer, supplier, dan akun; tombol Hapus akun/customer juga butuh
+`user.hapus`/`customer.hapus`; checkbox status/retur barang dan status akun dinonaktifkan tanpa izin kelola.
+Rute tetap dijaga middleware, jadi menyembunyikan tombol hanya soal tampilan.
+
+## 4. Login & halaman awal
+
+Form login web (`LoginController@login`) diperbaiki di tahap 2. Login API (`/api/login`,
+`/api/auth/login`) **tidak disentuh**.
+
+| Kondisi | Hasil |
+|---|---|
+| status akun bukan `aktif` (mis. `arsip`; status kosong dianggap aktif, sama seperti API) | ditolak "Akun Anda tidak aktif. Hubungi admin gudang." dan **tidak** login |
+| admin/superadmin | `/admin/dashboard` (jangan cabut `dashboard.lihat` dari admin) |
+| operator | `/operator/dashboard` → halaman pertama yang diizinkan (`HakAksesGudang::HALAMAN_AWAL`) atau `/profil` (dulu 404, B4) |
+| role lain yang punya minimal satu izin (bawaan: **staff**) | `/operator/dashboard` → staff ke `/staff` |
+| role lain tanpa izin (bawaan: mitra, magang) | ditolak dengan pesan lama *Permission Denied…* dan **session dikeluarkan** (dulu tetap login, S9) |
+
+Middleware web `akun.web` (`AkunWebAktif`) di semua rute panel/profil/staff mengeluarkan session lama yang
+sudah tidak berhak: akun yang diarsipkan saat masih login, atau role yang izinnya habis dicabut. Redirect ke
+`/login` dengan pesan. Session id juga diperbarui saat login berhasil (cegah session fixation).
+
+Dampak ke staff: sebelumnya staff melihat pesan *Permission Denied* tetapi sebenarnya tetap login dan bisa
+membuka `/staff`. Sekarang staff login normal dan langsung masuk `/staff`.
+
+## 5. Profil user (`/profil`)
+
+| Method | URI | Nama | Fungsi |
+|---|---|---|---|
+| GET | `/profil` | `profil.edit` | Form profil, ganti password, ringkasan izin |
+| PUT | `/profil` | `profil.update` | Ubah data + foto (multipart) |
+| PUT | `/profil/password` | `profil.password` | Ganti password |
+| DELETE | `/profil/foto` | `profil.foto.destroy` | Hapus foto |
+
+Semua butuh login (`auth`) dan hanya mengubah akun yang sedang login. Validasi mengikuti API yang dipakai
+teknisi/billing (`UserController@apiUserUpdate`, `@apiUserProfilUpdate`):
+
+| Field | Aturan | Beda dari API |
+|---|---|---|
+| `name` | required, max 64 | API: nullable |
+| `email` | required, email, **unik** | API tidak bisa mengubah email |
+| `nohp` | nullable, max 13 | sama |
+| `id_telegram` | nullable, max 15 | sama |
+| `alamat` | nullable, max 255 | sama |
+| `tanggal_lahir` | nullable, date, sebelum hari ini | API: date saja |
+| `photo` | nullable, image jpeg/png/jpg/gif, max 2 MB, disimpan `photos/…` di disk `public`, file lama dihapus | **SVG ditolak** (bisa berisi skrip) |
+| `role`, `status` | **prohibited**: bila dikirim, seluruh update ditolak dengan pesan | API mengabaikan |
+| `password_lama` | **wajib** dan harus benar untuk ganti password | API tidak meminta password lama |
+| `password` | required, min 8, confirmed, beda dari password lama | |
+
+Mengganti email atau password di gudang juga berlaku untuk login teknisi & billing, karena keduanya login
+lewat API gudang. Token API yang sudah ada **tidak** dicabut saat password diganti (perilaku sama dengan
+`PUT /api/user/update`).
+
+## 6. Hasil uji (database clone)
+
+1. **Migration & seeder**: `2026_12_13_000002_create_permissions_tables` jalan di `gudang_skytama_by_claude`
+   (15 izin; admin 14, staff 1). Tahap 2: `PermissionSeeder` menambah 4 izin baru tanpa diberikan ke role
+   mana pun → total 19 izin, admin tetap 14, staff 1.
+2. **Smoke test web sebelum/sesudah**: 83 kombinasi method+URI lama (+7 baru) (semua method, termasuk POST/PUT/DELETE dengan payload kosong
+   atau ID tidak ada, di dalam transaksi yang di-rollback) × 8 akun uji (`guest`, `superadmin`, `admin`,
+   `operator`, `staff`, `mitra`, `magang`, admin berstatus arsip). Status HTTP dan tujuan redirect **identik**
+   untuk semua rute lama, kecuali `/staff` untuk superadmin (403 → 200, sesuai aturan "superadmin semua
+   izin"). Yang lain hanya rute baru: `/admin/hak-akses`, `/profil*`, `/operator/dashboard`.
+3. **API GET sebelum/sesudah**: 28 URL × 3 identitas (superadmin, staff, tanpa token) = 84 request. Status dan
+   md5 body **identik**.
+4. **Uji fitur** (6 tes, 79 asersi, lolos):
+   - ubah nama/email/HP/Telegram/alamat/tanggal lahir; email duplikat & batas panjang ditolak;
+   - kirim `role=superadmin` / `status` → ditolak, role tidak berubah;
+   - upload foto → tersimpan, upload kedua menghapus file lama, SVG ditolak, hapus foto;
+   - password lama salah / kosong → ditolak, password tidak berubah; benar → berubah dan bisa login;
+   - panel: admin 403; superadmin mencabut `customer.kelola` dari admin → admin 403 di `/admin/customer` dan
+     menu Customer hilang; memberi operator `barang.lihat` → operator bisa membuka daftar barang (bukan
+     `create`), `/operator/dashboard` → daftar barang; kode izin palsu ditolak; centang untuk superadmin
+     diabaikan; API `get-customer` admin tetap 200.
+5. **Tahap 2: S9, akun arsip, izin pengganti superadmin, tombol.** Dibandingkan dengan kondisi tahap 1:
+   - **API tidak berubah**: GET (84 request) identik, API tulis yang dipakai teknisi identik untuk 7 akun
+     (staff, magang, admin, superadmin, operator, mitra, admin arsip): `POST penjualan` (201, ulang = 200
+     duplikat), `get-penjualan`, `penjualan-destroy`, `pembelian`, `pembelian-destroy`, `PUT user/update`,
+     `PUT user/profile-update`, `GET user`. Mitra tetap 403, arsip tetap 401. Login API `/api/login` dan
+     `/api/auth/login` (application billing/teknisi) identik untuk ke-7 akun.
+   - **Rute web**: kolom superadmin, admin, operator, staff identik; perbedaan hanya staff yang kini login
+     normal (`/` dan `/login` mengarah ke `/operator/dashboard`). Mitra, magang, dan admin arsip kini
+     dikeluarkan ke `/login` di semua rute panel/profil (dulu 403 atau bahkan 200 untuk admin arsip).
+   - Uji fitur tambahan (total 9 tes, 148 asersi, lolos): staff login → `/staff`; mitra/magang ditolak dan
+     tidak login; admin arsip ditolak; admin yang diarsipkan saat login dikeluarkan; admin tanpa
+     `user.hapus`/`customer.hapus` tidak bisa menghapus dan tombolnya tersembunyi, setelah diberi izin bisa;
+     `transaksi.hapus_semua` mengizinkan hapus penjualan user lain; Setting Bot mengikuti `setting.bot`;
+     operator hanya `barang.lihat` tidak melihat tombol Tambah dan checkbox status nonaktif.
+   - Teknisi & billing hanya memanggil `/api/*` (dicek dari kode keduanya), tidak ada rute web gudang yang dipakai.
+6. Cek tampilan panel & profil di browser (server uji port 8091, sudah dimatikan). Semua akun uji dihapus
+   (tes memakai transaksi rollback; akun uji visual dihapus manual).
+
+## 7. Usulan tahap 1 — diterapkan di tahap 2 (disetujui owner 2026-12-13)
+
+Owner menyetujui dengan syarat teknisi (role yang boleh mengubah data lewat API gudang) tidak terganggu.
+Semua perubahan hanya di web; API tidak diubah dan hasil ujinya identik (§6 butir 5).
+
+| # | Usulan | Status |
+|---|---|---|
+| 1 | S9: role yang ditolak di form login dikeluarkan; role yang punya izin boleh login | ✅ (pilihan a) |
+| 2 | Tolak login web akun berstatus selain `aktif`, keluarkan session-nya | ✅ |
+| 3 | Sembunyikan tombol aksi per izin | ✅ |
+| 4 | Aturan khusus superadmin jadi izin (bawaan hanya superadmin) | ✅ |
+
+Catatan sisa (tidak mendesak): `setting.kelola` masih diberikan ke admin (akses rute lama), sehingga admin
+bisa menyimpan setting bot lewat form `/admin/setting/create` walau tidak punya menunya. Cabut
+`setting.kelola` dari admin di panel bila admin memang tidak perlu.
+
+## 8. Deploy & rollback
+
+1. Backup database. 2. Deploy kode. 3. `php artisan migrate` (membuat 2 tabel + isi bawaan).
+4. `php artisan optimize:clear`.
+
+Rollback: kembalikan kode, lalu `php artisan migrate:rollback --step=1` bila ingin membuang tabel izin. Tanpa
+rollback migration pun aman, karena kode lama tidak membaca tabel ini.

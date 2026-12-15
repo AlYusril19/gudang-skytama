@@ -27,7 +27,8 @@ class User extends Authenticatable
         'status',
         'photo',
         'alamat',
-        'tanggal_lahir'
+        'tanggal_lahir',
+        'last_login_at',
     ];
 
     /**

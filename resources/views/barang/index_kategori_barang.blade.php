@@ -5,7 +5,9 @@
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
             <h5 class="mb-0">Daftar Kategori</h5>
+            @if (auth()->user()->can('kategori.kelola'))
             <a href="{{ route('kategori.create') }}" class="btn btn-primary mb-0">Tambah Kategori</a>
+            @endif
         </div>
         <div class="text-nowrap table-responsive">
             <table class="table">
@@ -33,12 +35,16 @@
                                     </button>
                                     <div class="dropdown-menu">
                                         {{-- <a class="dropdown-item" href="{{ route('users.show', $user->id) }}"><i class="bx bx-show-alt me-2"></i> Show</a> --}}
+                                        @if (auth()->user()->can('kategori.kelola'))
                                         <a class="dropdown-item" href="{{ route('kategori.edit', $kategori->id) }}"><i class="bx bx-edit-alt me-2"></i> Edit</a>
+                                        @endif
+                                        @if (auth()->user()->can('kategori.kelola'))
                                         <form action="{{ route('kategori.destroy', $kategori->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus Kategori ini?');">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="dropdown-item"><i class="bx bx-trash me-1"></i> Delete</button>
                                         </form>
+                                        @endif
                                     </div>
                                 </div>
                             </td>

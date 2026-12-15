@@ -146,19 +146,23 @@
 
           <ul class="menu-inner py-1">
             <!-- Dashboard -->
+            @can('beranda.staff')
             <li class="menu-item {{ \Route::is('operator.index') ? 'active' : '' }}">
               <a href="{{ route('operator.index') }}" class="menu-link">
                 <i class="menu-icon tf-icons bx bx-home-circle"></i>
                 <div data-i18n="Analytics">Dashboard</div>
               </a>
             </li>
+            @endcan
 
-            <!-- Layouts -->
+            <!-- Layouts (menu tampil sesuai izin role) -->
+            @if (auth()->user()->can('kategori.kelola') || auth()->user()->can('barang.lihat') || auth()->user()->can('pembelian.lihat') || auth()->user()->can('penjualan.lihat'))
             <li class="menu-item {{ \Route::is('barang.*') ||\Route::is('kategori.*') || \Route::is('pembelian.*') || \Route::is('penjualan.*') ? 'active open' : '' }}">
               <a href="javascript:void(0);" class="menu-link menu-toggle">
                 <i class="menu-icon tf-icons bx bx-package"></i>
                 <div data-i18n="Layouts">Data Barang</div>
               </a>
+              @can('kategori.kelola')
               <ul class="menu-sub">
                 <li class="menu-item {{ \Route::is('kategori.*') ? 'active' : '' }}">
                   <a href="{{ route('kategori.index') }}" class="menu-link">
@@ -166,6 +170,8 @@
                   </a>
                 </li>
               </ul>
+              @endcan
+              @can('barang.lihat')
               <ul class="menu-sub">
                 <li class="menu-item {{ \Route::is('barang.*') ? 'active' : '' }}">
                   <a href="{{ route('barang.index') }}" class="menu-link">
@@ -173,6 +179,8 @@
                   </a>
                 </li>
               </ul>
+              @endcan
+              @can('pembelian.lihat')
               <ul class="menu-sub">
                 <li class="menu-item {{ \Route::is('pembelian.*') ? 'active' : '' }}">
                   <a href="{{ route('pembelian.index') }}" class="menu-link">
@@ -180,6 +188,8 @@
                   </a>
                 </li>
               </ul>
+              @endcan
+              @can('penjualan.lihat')
               <ul class="menu-sub">
                 <li class="menu-item {{ \Route::is('penjualan.*') ? 'active' : '' }}">
                   <a href="{{ route('penjualan.index') }}" class="menu-link">
@@ -187,8 +197,11 @@
                   </a>
                 </li>
               </ul>
+              @endcan
             </li>
+            @endif
 
+            @can('customer.kelola')
             <li class="menu-item {{ \Route::is('customer.*') ? 'active open' : '' }}">
               <a href="javascript:void(0);" class="menu-link menu-toggle">
                 <i class="menu-icon tf-icons bx bx-group"></i>
@@ -203,7 +216,9 @@
                 </li>
               </ul>
             </li>
+            @endcan
 
+            @can('supplier.kelola')
             <li class="menu-item {{ \Route::is('supplier.*') ? 'active open' : '' }}">
               <a href="javascript:void(0);" class="menu-link menu-toggle">
                 <i class="menu-icon tf-icons bx bx-store"></i>
@@ -217,6 +232,14 @@
                   </a>
                 </li>
               </ul>
+            </li>
+            @endcan
+
+            <li class="menu-item {{ \Route::is('profil.*') ? 'active' : '' }}">
+              <a href="{{ route('profil.edit') }}" class="menu-link">
+                <i class="menu-icon tf-icons bx bx-user"></i>
+                <div data-i18n="Account">Profil Saya</div>
+              </a>
             </li>
 
             {{-- <li class="menu-header small text-uppercase">

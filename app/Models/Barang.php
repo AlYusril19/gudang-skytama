@@ -27,7 +27,16 @@ class Barang extends Model
         'populer',
         'status',
         'retur',
+        'stok_rusak',
+        'stok_second',
+        'harga_second',
     ];
+
+    /**
+     * Kolom kondisi stok (v1.8) tidak ikut JSON, supaya respons API lama (get-barang, get-penjualan, dll.)
+     * tetap identik. Panel membacanya sebagai atribut; API baru memakai makeVisible().
+     */
+    protected $hidden = ['stok_rusak', 'stok_second', 'harga_second'];
     public function kategori()
     {
         return $this->belongsTo(Kategori::class);

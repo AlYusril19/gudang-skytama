@@ -81,11 +81,7 @@
                             </div>
                             <span class="d-block mb-1">Penjualan</span>
                             <h5 class="card-title mb-2">{{ formatRupiah($penjualanSekarang) }}</h4>
-                            @if ($bandingPenjualan >=0)
-                                <small class="text-success fw-semibold"><i class="bx bx-up-arrow-alt"></i> {{ $bandingPenjualan }}%</small>
-                            @else
-                                <small class="text-danger fw-semibold"><i class="bx bx-down-arrow-alt"></i> {{ $bandingPenjualan }}%</small>
-                            @endif
+                            @include('admin.partials.banding_bulan', ['nilai' => $bandingPenjualan])
                         </div>
                     </div>
                 </div>
@@ -109,11 +105,7 @@
                             </div>
                             <span class="fw-semibold d-block mb-1">Pembelian</span>
                             <h5 class="card-title mb-2">{{ formatRupiah($pembelianSekarang) }}</h4>
-                            @if ($bandingPembelian >=0)
-                                <small class="text-success fw-semibold"><i class="bx bx-up-arrow-alt"></i> {{ $bandingPembelian }}%</small>
-                            @else
-                                <small class="text-danger fw-semibold"><i class="bx bx-down-arrow-alt"></i> {{ $bandingPembelian }}%</small>
-                            @endif
+                            @include('admin.partials.banding_bulan', ['nilai' => $bandingPembelian])
                         </div>
                     </div>
                 </div>
@@ -138,11 +130,7 @@
                             </div>
                             <span class="fw-semibold d-block mb-1">Perbaikan</span>
                             <h5 class="card-title mb-2">{{ formatRupiah($perbaikanSekarang) }}</h4>
-                            @if ($bandingPerbaikan >=0)
-                                <small class="text-success fw-semibold"><i class="bx bx-up-arrow-alt"></i> {{ $bandingPerbaikan }}%</small>
-                            @else
-                                <small class="text-danger fw-semibold"><i class="bx bx-down-arrow-alt"></i> {{ $bandingPerbaikan }}%</small>
-                            @endif
+                            @include('admin.partials.banding_bulan', ['nilai' => $bandingPerbaikan])
                         </div>
                     </div>
                 </div>
@@ -165,8 +153,71 @@
                                     </div>
                                 </div>
                             </div>
-                            <span class="fw-semibold d-block mb-1">Total Asset</span>
-                            <h5 class="card-title mb-2">{{ formatRupiah($totalAsset) }}</h4>
+                            <span class="fw-semibold d-block mb-1" title="Stok normal × harga beli (rusak, second, hilang tidak dihitung)">Total Asset</span>
+                            <h5 class="card-title mb-2">{{ formatRupiah($totalAsset) }}</h5>
+                            {{-- Satu baris pendek supaya tinggi kartu sama dengan kartu lain; penjelasan lengkap di tooltip --}}
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                @unless (is_null($bandingAsset))
+                                    @include('admin.partials.banding_bulan', ['nilai' => $bandingAsset])
+                                @endunless
+                                @if ($asetTerkunci)
+                                    <small class="text-muted" title="Angka acuan bulan ini, dikunci {{ $asetTerkunci->dicatat_pada?->format('d/m/Y H:i') }}"><i class="bx bx-lock-alt"></i> Terkunci</small>
+                                @elseif ($bulanLewat)
+                                    <small class="text-warning" title="Bulan ini belum dikunci; angka di atas adalah nilai saat ini"><i class="bx bx-lock-open-alt"></i> Belum dikunci</small>
+                                @else
+                                    <small class="text-muted" title="Nilai saat ini; dikunci otomatis awal bulan depan"><i class="bx bx-time-five"></i> Live</small>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {{-- Barang rusak (kerugian yang masih ada di gudang) --}}
+                <div class="col-lg-4 col-md-12 col-6 mb-4">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="card-title d-flex align-items-start justify-content-between">
+                                <div class="avatar flex-shrink-0">
+                                    <span class="avatar-initial rounded bg-label-warning"><i class="bx bx-wrench"></i></span>
+                                </div>
+                                @if (\App\Support\HakAksesGudang::boleh(auth()->user(), 'stok_kondisi.lihat'))
+                                <div class="dropdown">
+                                    <button class="btn p-0" type="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                        <i class="bx bx-dots-vertical-rounded"></i>
+                                    </button>
+                                    <div class="dropdown-menu">
+                                        <a class="dropdown-item" href="{{ route('stok-kondisi.index') }}">View More</a>
+                                    </div>
+                                </div>
+                                @endif
+                            </div>
+                            <span class="fw-semibold d-block mb-1">Barang Rusak</span>
+                            <h5 class="card-title mb-2 text-warning">{{ formatRupiah($totalRusak) }}</h5>
+                            <small class="text-muted">{{ $jumlahRusak }} unit {{ $asetTerkunci ? 'saat dikunci' : 'saat ini' }}</small>
+                        </div>
+                    </div>
+                </div>
+                {{-- Barang hilang pada bulan dipilih (kerugian) --}}
+                <div class="col-lg-4 col-md-12 col-6 mb-4">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="card-title d-flex align-items-start justify-content-between">
+                                <div class="avatar flex-shrink-0">
+                                    <span class="avatar-initial rounded bg-label-danger"><i class="bx bx-search-alt"></i></span>
+                                </div>
+                                @if (\App\Support\HakAksesGudang::boleh(auth()->user(), 'barang_hilang.lihat'))
+                                <div class="dropdown">
+                                    <button class="btn p-0" type="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                        <i class="bx bx-dots-vertical-rounded"></i>
+                                    </button>
+                                    <div class="dropdown-menu">
+                                        <a class="dropdown-item" href="{{ route('barang-hilang.index') }}">View More</a>
+                                    </div>
+                                </div>
+                                @endif
+                            </div>
+                            <span class="fw-semibold d-block mb-1">Barang Hilang</span>
+                            <h5 class="card-title mb-2 text-danger">{{ formatRupiah($totalHilang) }}</h5>
+                            <small class="text-muted">{{ $jumlahHilang }} unit bulan ini</small>
                         </div>
                     </div>
                 </div>

@@ -10,10 +10,13 @@ class KategoriController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $kategoris = Kategori::all();
-        return view('barang.index_kategori_barang', compact('kategoris'));
+        $search = trim((string) $request->input('search'));
+        $kategoris = Kategori::when($search !== '', fn ($q) => $q->where('nama_kategori', 'like', "%{$search}%"))->get();
+        $route = route('kategori.index');
+        $titleSearch = 'Cari Kategori';
+        return view('barang.index_kategori_barang', compact('kategoris', 'route', 'titleSearch'));
     }
 
     /**
@@ -89,5 +92,11 @@ class KategoriController extends Controller
         // Jika tidak digunakan, hapus kategori
         $kategoris->delete();
         return redirect()->route('kategori.index')->with('success', 'Kategori berhasil dihapus');
+    }
+
+    /** GET /api/get-kategori — daftar kategori beserta satuan. */
+    public function getKategoris()
+    {
+        return response()->json(Kategori::orderBy('nama_kategori')->get());
     }
 }

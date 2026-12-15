@@ -145,15 +145,30 @@
           <div class="menu-inner-shadow"></div>
 
           <ul class="menu-inner py-1">
+            {{-- Menu tampil sesuai izin role (HakAksesGudang, diatur superadmin di menu Hak Akses). --}}
+            @php($u = auth()->user())
             <!-- Dashboard -->
+            @can('dashboard.lihat')
             <li class="menu-item {{ \Route::is('dashboard.index') ? 'active' : '' }}">
               <a href="{{ route('dashboard.index') }}" class="menu-link">
                 <i class="menu-icon tf-icons bx bx-home-circle"></i>
                 <div data-i18n="Analytics">Dashboard</div>
               </a>
             </li>
+            @endcan
 
-            @if ( auth()->user()->role === 'superadmin' )
+            {{-- Beranda Staff hanya untuk role yang dicentang izinnya (bawaan: staff); tidak tampil di superadmin. --}}
+            @if (\App\Support\HakAksesGudang::diberikanKeRole($u, 'beranda.staff'))
+            <li class="menu-item {{ \Route::is('operator.index') ? 'active' : '' }}">
+              <a href="{{ route('operator.index') }}" class="menu-link">
+                <i class="menu-icon tf-icons bx bx-home"></i>
+                <div data-i18n="Analytics">Beranda Staff</div>
+              </a>
+            </li>
+            @endif
+
+            {{-- Setting Bot: izin setting.bot (bawaan hanya superadmin, sama seperti dulu). --}}
+            @if ( $u->can('setting.bot') && $u->can('setting.kelola') )
                 <li class="menu-item {{ \Route::is('setting.index') ? 'active' : '' }}">
                   <a href="{{ route('setting.index') }}" class="menu-link">
                     <i class="menu-icon tf-icons bx bx-bot"></i>
@@ -162,12 +177,24 @@
                 </li>
             @endif
 
+            {{-- Kesehatan Server: izin server.kesehatan (bawaan hanya superadmin). --}}
+            @can('server.kesehatan')
+                <li class="menu-item {{ \Route::is('kesehatan-server.*') ? 'active' : '' }}">
+                  <a href="{{ route('kesehatan-server.index') }}" class="menu-link">
+                    <i class="menu-icon tf-icons bx bx-pulse"></i>
+                    <div data-i18n="Analytics">Kesehatan Server</div>
+                  </a>
+                </li>
+            @endcan
+
             <!-- Layouts -->
+            @if ($u->can('kategori.kelola') || $u->can('barang.lihat'))
             <li class="menu-item {{ \Route::is('barang.*') || \Route::is('kategori.*') ? 'active open' : '' }}">
               <a href="javascript:void(0);" class="menu-link menu-toggle">
                 <i class="menu-icon tf-icons bx bx-package"></i>
                 <div data-i18n="Layouts">Data Barang</div>
               </a>
+              @can('kategori.kelola')
               <ul class="menu-sub">
                 <li class="menu-item {{ \Route::is('kategori.*') ? 'active' : '' }}">
                   <a href="{{ route('kategori.index') }}" class="menu-link">
@@ -175,6 +202,8 @@
                   </a>
                 </li>
               </ul>
+              @endcan
+              @can('barang.lihat')
               <ul class="menu-sub">
                 <li class="menu-item {{ \Route::is('barang.*') ? 'active' : '' }}">
                   <a href="{{ route('barang.index') }}" class="menu-link">
@@ -182,13 +211,45 @@
                   </a>
                 </li>
               </ul>
+              @endcan
             </li>
+            @endif
 
+            {{-- v1.8: stok rusak & second, barang hilang --}}
+            @if ($u->can('stok_kondisi.lihat') || $u->can('barang_hilang.lihat'))
+            <li class="menu-item {{ \Route::is('stok-kondisi.*') || \Route::is('barang-hilang.*') ? 'active open' : '' }}">
+              <a href="javascript:void(0);" class="menu-link menu-toggle">
+                <i class="menu-icon tf-icons bx bx-error-alt"></i>
+                <div data-i18n="Layouts">Kondisi Stok</div>
+              </a>
+              @can('stok_kondisi.lihat')
+              <ul class="menu-sub">
+                <li class="menu-item {{ \Route::is('stok-kondisi.*') ? 'active' : '' }}">
+                  <a href="{{ route('stok-kondisi.index') }}" class="menu-link">
+                    <div data-i18n="Without menu">Stok Rusak & Second</div>
+                  </a>
+                </li>
+              </ul>
+              @endcan
+              @can('barang_hilang.lihat')
+              <ul class="menu-sub">
+                <li class="menu-item {{ \Route::is('barang-hilang.*') ? 'active' : '' }}">
+                  <a href="{{ route('barang-hilang.index') }}" class="menu-link">
+                    <div data-i18n="Without menu">Barang Hilang</div>
+                  </a>
+                </li>
+              </ul>
+              @endcan
+            </li>
+            @endif
+
+            @if ($u->can('pembelian.lihat') || $u->can('penjualan.lihat') || $u->can('barang_masuk.lihat') || $u->can('barang_keluar.lihat'))
             <li class="menu-item {{ \Route::is('pembelian.*') || \Route::is('penjualan.*') ? 'active open' : '' }}">
               <a href="javascript:void(0);" class="menu-link menu-toggle">
                 <i class="menu-icon tf-icons bx bx-cart"></i>
                 <div data-i18n="Layouts">Transaksi</div>
               </a>
+              @can('pembelian.lihat')
               <ul class="menu-sub">
                 <li class="menu-item {{ \Route::is('pembelian.index') || \Route::is('pembelian.create') || \Route::is('pembelian.edit') ? 'active' : '' }}">
                   <a href="{{ route('pembelian.index') }}" class="menu-link">
@@ -196,6 +257,8 @@
                   </a>
                 </li>
               </ul>
+              @endcan
+              @can('penjualan.lihat')
               <ul class="menu-sub">
                 <li class="menu-item {{ \Route::is('penjualan.index') || \Route::is('penjualan.create') ? 'active' : '' }}">
                   <a href="{{ route('penjualan.index') }}" class="menu-link">
@@ -203,6 +266,8 @@
                   </a>
                 </li>
               </ul>
+              @endcan
+              @can('barang_masuk.lihat')
               <ul class="menu-sub">
                 <li class="menu-item {{ \Route::is('pembelian.indexBarangMasuk') ? 'active' : '' }}">
                   <a href="{{ route('pembelian.indexBarangMasuk') }}" class="menu-link">
@@ -210,6 +275,8 @@
                   </a>
                 </li>
               </ul>
+              @endcan
+              @can('barang_keluar.lihat')
               <ul class="menu-sub">
                 <li class="menu-item {{ \Route::is('penjualan.indexBarangKeluar') ? 'active' : '' }}">
                   <a href="{{ route('penjualan.indexBarangKeluar') }}" class="menu-link">
@@ -217,8 +284,38 @@
                   </a>
                 </li>
               </ul>
+              @endcan
             </li>
+            @endif
 
+            {{-- v1.9: katalog online B2B --}}
+            @if ($u->can('order.lihat') || $u->can('katalog.atur'))
+            <li class="menu-item {{ \Route::is('katalog-order.*') || \Route::is('katalog-setting.*') ? 'active open' : '' }}">
+              <a href="javascript:void(0);" class="menu-link menu-toggle">
+                <i class="menu-icon tf-icons bx bx-store-alt"></i>
+                <div data-i18n="Layouts">Katalog Online</div>
+                @php($orderBaru = $u->can('order.lihat') ? \App\Models\KatalogOrder::where('status', 'baru')->count() : 0)
+                @if ($orderBaru)<span class="badge rounded-pill bg-danger ms-auto">{{ $orderBaru }}</span>@endif
+              </a>
+              <ul class="menu-sub">
+                @can('order.lihat')
+                <li class="menu-item {{ \Route::is('katalog-order.*') ? 'active' : '' }}">
+                  <a href="{{ route('katalog-order.index') }}" class="menu-link"><div data-i18n="Without menu">Order Masuk</div></a>
+                </li>
+                @endcan
+                @can('katalog.atur')
+                <li class="menu-item {{ \Route::is('katalog-setting.*') ? 'active' : '' }}">
+                  <a href="{{ route('katalog-setting.index') }}" class="menu-link"><div data-i18n="Without menu">Setting Katalog</div></a>
+                </li>
+                @endcan
+                <li class="menu-item">
+                  <a href="{{ route('katalog.index') }}" class="menu-link" target="_blank"><div data-i18n="Without menu">Buka Katalog</div></a>
+                </li>
+              </ul>
+            </li>
+            @endif
+
+            @can('customer.kelola')
             <li class="menu-item {{ \Route::is('customer.*') ? 'active open' : '' }}">
               <a href="javascript:void(0);" class="menu-link menu-toggle">
                 <i class="menu-icon tf-icons bx bx-group"></i>
@@ -233,7 +330,9 @@
                 </li>
               </ul>
             </li>
+            @endcan
 
+            @can('supplier.kelola')
             <li class="menu-item {{ \Route::is('supplier.*') ? 'active open' : '' }}">
               <a href="javascript:void(0);" class="menu-link menu-toggle">
                 <i class="menu-icon tf-icons bx bx-store"></i>
@@ -248,21 +347,36 @@
                 </li>
               </ul>
             </li>
+            @endcan
 
             <li class="menu-header small text-uppercase">
               <span class="menu-header-text">Pages</span>
             </li>
-            <li class="menu-item {{ \Route::is('users.*') ? 'active open' : '' }}">
+            <li class="menu-item {{ \Route::is('users.*') || \Route::is('profil.*') || \Route::is('hak-akses.*') ? 'active open' : '' }}">
               <a href="javascript:void(0);" class="menu-link menu-toggle">
                 <i class="menu-icon tf-icons bx bx-user"></i>
                 <div data-i18n="Account Settings">Account Settings</div>
               </a>
               <ul class="menu-sub">
+                <li class="menu-item {{ \Route::is('profil.*') ? 'active' : '' }}">
+                  <a href="{{ route('profil.edit') }}" class="menu-link">
+                    <div data-i18n="Account">Profil Saya</div>
+                  </a>
+                </li>
+                @can('user.kelola')
                 <li class="menu-item {{ \Route::is('users.index') ? 'active' : '' }}">
                   <a href="{{ route('users.index') }}" class="menu-link">
                     <div data-i18n="Account">Daftar Akun</div>
                   </a>
                 </li>
+                @endcan
+                @if ($u->role === 'superadmin')
+                <li class="menu-item {{ \Route::is('hak-akses.*') ? 'active' : '' }}">
+                  <a href="{{ route('hak-akses.index') }}" class="menu-link">
+                    <div data-i18n="Account">Hak Akses Role</div>
+                  </a>
+                </li>
+                @endif
               </ul>
             </li>
           </ul>
@@ -320,16 +434,16 @@
                 <li class="nav-item navbar-dropdown dropdown-user dropdown">
                   <a class="nav-link dropdown-toggle hide-arrow" href="javascript:void(0);" data-bs-toggle="dropdown">
                     <div class="avatar avatar-online">
-                      <img src="{{ asset('sneat') }}/assets/img/avatars/1.png" alt class="w-px-40 h-auto rounded-circle" />
+                      <img src="{{ auth()->user()->photo ? \Illuminate\Support\Facades\Storage::url(auth()->user()->photo) : asset('sneat').'/assets/img/avatars/1.png' }}" alt="Foto profil" class="w-px-40 h-px-40 rounded-circle" style="object-fit: cover" />
                     </div>
                   </a>
                   <ul class="dropdown-menu dropdown-menu-end">
                     <li>
-                      <a class="dropdown-item" href="#">
+                      <a class="dropdown-item" href="{{ route('profil.edit') }}">
                         <div class="d-flex">
                           <div class="flex-shrink-0 me-3">
                             <div class="avatar avatar-online">
-                              <img src="{{ asset('sneat') }}/assets/img/avatars/1.png" alt class="w-px-40 h-auto rounded-circle" />
+                              <img src="{{ auth()->user()->photo ? \Illuminate\Support\Facades\Storage::url(auth()->user()->photo) : asset('sneat').'/assets/img/avatars/1.png' }}" alt="Foto profil" class="w-px-40 h-px-40 rounded-circle" style="object-fit: cover" />
                             </div>
                           </div>
                           <div class="flex-grow-1">
@@ -341,6 +455,12 @@
                     </li>
                     <li>
                       <div class="dropdown-divider"></div>
+                    </li>
+                    <li>
+                      <a class="dropdown-item" href="{{ route('profil.edit') }}">
+                        <i class="bx bx-user me-2"></i>
+                        <span class="align-middle">Profil Saya</span>
+                      </a>
                     </li>
                     {{-- <li>
                       <a class="dropdown-item" href="#">

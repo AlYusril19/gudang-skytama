@@ -7,7 +7,9 @@
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
             <h5 class="mb-0">Daftar Akun</h5>
+            @if (auth()->user()->can('user.kelola'))
             <a href="{{ route('users.create') }}" class="btn btn-primary mb-0">Tambah Akun</a>
+            @endif
         </div>
         <div class="text-nowrap table-responsive">
             <table class="table">
@@ -32,7 +34,7 @@
                             <td>{{ $user->email }}</td>
                             <td>{{ $user->role }}</td>
                             <td>
-                                <input type="checkbox" class="toggle-status" data-id="{{ $user->id }}" {{ $user->status == 'aktif' ? 'checked' : '' }}>
+                                <input type="checkbox" class="toggle-status" data-id="{{ $user->id }}" {{ $user->status == 'aktif' ? 'checked' : '' }} @disabled(! auth()->user()->can('user.kelola'))>
                                 <span class="status-label">{{ $user->status == 'aktif' ? 'Aktif' : 'Arsip' }}</span>
                             </td>
                             <td>
@@ -42,12 +44,16 @@
                                     </button>
                                     <div class="dropdown-menu">
                                         {{-- <a class="dropdown-item" href="{{ route('users.show', $user->id) }}"><i class="bx bx-show-alt me-2"></i> Show</a> --}}
+                                        @if (auth()->user()->can('user.kelola'))
                                         <a class="dropdown-item" href="{{ route('users.edit', $user->id) }}"><i class="bx bx-edit-alt me-2"></i> Edit</a>
-                                        <form action="{{ route('users.destroy', $user->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus peserta ini?');">
+                                        @endif
+                                        @if (auth()->user()->can('user.kelola') && auth()->user()->can('user.hapus'))
+                                        <form action="{{ route('users.destroy', $user->id) }}" method="POST" onsubmit="return confirm('Hapus permanen akun ini? Hanya bisa bila akun belum pernah dipakai di gudang maupun teknisi. Untuk akun yang sudah dipakai, ubah status menjadi Arsip.');">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="dropdown-item"><i class="bx bx-trash me-1"></i> Delete</button>
                                         </form>
+                                        @endif
                                     </div>
                                 </div>
                             </td>

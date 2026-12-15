@@ -42,9 +42,37 @@ class SendMessageTelegram extends Controller
             return response()->json(['error' => 'File Path dan Chat ID diperlukan'], 400);
         }
 
-        $this->sendPhoto($filePath, $chat_id, $caption);
+        // Hanya file gambar yang benar-benar ada yang boleh dikirim: mencegah file
+        // lain di server (mis. .env) terbaca dan terkirim ke Telegram.
+        if (!$this->isImageFile($filePath)) {
+            return response()->json(['success' => false, 'error' => 'File harus berupa gambar (jpg, jpeg, png, gif, webp) yang ada di server.'], 400);
+        }
+
+        $result = $this->sendPhoto($filePath, $chat_id, $caption);
+
+        if (!is_array($result) || empty($result['ok'])) {
+            return response()->json([
+                'success' => false,
+                'error' => is_array($result) ? ($result['description'] ?? 'Gagal mengirim foto ke Telegram.') : (string) $result,
+            ], 400);
+        }
 
         return response()->json(['success' => true, 'message' => 'Pesan Foto berhasil dikirim']);
+    }
+
+    private function isImageFile(string $filePath): bool
+    {
+        $realPath = realpath($filePath);
+        if ($realPath === false || !is_file($realPath)) {
+            return false;
+        }
+
+        $extension = strtolower(pathinfo($realPath, PATHINFO_EXTENSION));
+        if (!in_array($extension, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)) {
+            return false;
+        }
+
+        return @getimagesize($realPath) !== false;
     }
 
     public function sendMessage($message, $chat_id)

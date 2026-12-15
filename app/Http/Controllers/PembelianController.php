@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\HakAksesGudang;
+use App\Support\KondisiStok;
+use App\Http\Controllers\Concerns\RecordsOncePerLaporan;
 use App\Models\Barang;
 use App\Models\Pembelian;
 use App\Models\Supplier;
@@ -11,6 +14,11 @@ use Illuminate\Support\Facades\DB;
 
 class PembelianController extends Controller
 {
+    use RecordsOncePerLaporan;
+
+    /** Jumlah baris per halaman pada daftar pembelian / barang masuk. */
+    private const PER_PAGE = 100;
+
     /**
      * Display a listing of the resource.
      */
@@ -18,23 +26,21 @@ class PembelianController extends Controller
     {
         $route = route('pembelian.index');
         $titleSearch = 'Search Pembelian (suplier)';
-        $search = $request->input('search');
+        $search = trim((string) $request->input('search'));
 
-        // Query untuk mengambil data pembelian
-        $query = Pembelian::with('supplier', 'pembelianBarang.barang')
+        // Pencarian dibungkus satu grup agar OR tidak membatalkan filter kegiatan.
+        // 'user' ikut di-eager load karena view menampilkannya per baris.
+        $pembelians = Pembelian::with('supplier', 'user', 'pembelianBarang.barang')
+                    ->whereNull('kegiatan')
+                    ->when($search !== '', fn ($query) => $query->where(function ($q) use ($search) {
+                        $q->whereHas('supplier', fn ($sup) => $sup->where('nama', 'like', "%{$search}%"))
+                          ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$search}%"))
+                          ->orWhere('tanggal_pembelian', 'like', "%{$search}%");
+                    }))
                     ->orderBy('tanggal_pembelian', 'DESC')
-                    ->whereNull('kegiatan');
-
-        // Jika ada input pencarian
-        if ($search) {
-            $query->whereHas('supplier', function ($q) use ($search) {
-                $q->where('nama', 'like', "%$search%");
-            })
-            ->orWhere('tanggal_pembelian', 'like', "%$search%");
-        }
-
-        // Dapatkan hasil query
-        $pembelians = $query->get();
+                    ->orderBy('id', 'DESC')
+                    ->paginate(self::PER_PAGE)
+                    ->withQueryString();
 
         // Kirim hasil ke view
         return view('pembelian.index_pembelian', compact('pembelians', 'route', 'titleSearch'));
@@ -44,21 +50,20 @@ class PembelianController extends Controller
     {
         $route = route('pembelian.indexBarangMasuk');
         $titleSearch = 'Search kegiatan';
-        $search = $request->input('search');
+        $search = trim((string) $request->input('search'));
 
-        // Query untuk mengambil data pembelian
-        $query = Pembelian::with( 'pembelianBarang.barang')
+        $pembelians = Pembelian::with('user', 'pembelianBarang.barang')
+                    ->whereNotNull('kegiatan')
+                    ->when($search !== '', fn ($query) => $query->where(function ($q) use ($search) {
+                        $q->whereHas('user', fn ($u) => $u->where('name', 'like', "%{$search}%"))
+                          ->orWhere('tanggal_pembelian', 'like', "%{$search}%")
+                          ->orWhere('kegiatan', 'like', "%{$search}%")
+                          ->orWhere('laporan_id', $search);
+                    }))
                     ->orderBy('tanggal_pembelian', 'DESC')
-                    ->where('kegiatan', '!=', 'null');
-
-        // Jika ada input pencarian
-        if ($search) {
-            $query->Where('tanggal_pembelian', 'like', "%$search%")
-            ->orWhere('kegiatan', 'like', "%$search%");
-        }
-
-        // Dapatkan hasil query
-        $pembelians = $query->get();
+                    ->orderBy('id', 'DESC')
+                    ->paginate(self::PER_PAGE)
+                    ->withQueryString();
 
         // Kirim hasil ke view
         return view('pembelian.index_barang_masuk', compact('pembelians', 'route', 'titleSearch'));
@@ -99,33 +104,7 @@ class PembelianController extends Controller
                 'supplier_id' => $request->supplier_id,
                 'tanggal_pembelian' => $request->tanggal_pembelian,
             ]);
-            $totalHarga = 0;
-
-            // Simpan detail pembelian (barang yang dijual)
-            foreach ($request->barang_ids as $index => $barangId) {
-                $barang = Barang::findOrFail($barangId);
-                
-                // update harga jual
-                $persenHargaJualLama = (($barang->harga_jual - $barang->harga_beli) / $barang->harga_beli) + 1;
-                $barang->harga_jual = $request->harga_beli[$index] * $persenHargaJualLama;
-                $barang->save();
-
-                $pembelian->pembelianBarang()->create([
-                    'pembelian_id' => $pembelian->id,
-                    'barang_id' => $barangId,
-                    'jumlah' => $request->jumlah[$index],
-                    'harga_beli' => $request->harga_beli[$index],
-                ]);
-                // Update stok barang
-                $barang->stok += $request->jumlah[$index];
-                $barang->harga_beli = $request->harga_beli[$index];
-                
-                $barang->save();
-                // Hitung total harga
-                $totalHarga += $request->harga_beli[$index]*$request->jumlah[$index];
-            }
-            $pembelian->total_harga = $totalHarga;
-            $pembelian->save();
+            $this->simpanDetailPembelian($pembelian, $request);
 
             DB::commit();
             return redirect()->route('pembelian.index')->with('success', 'Pembelian berhasil disimpan.');
@@ -150,7 +129,7 @@ class PembelianController extends Controller
     {
         $pembelian = Pembelian::findOrFail($id);
         if ($pembelian->user_id != auth()->user()->id) {
-            return redirect()->back()->with('error', 'Data gagal dihapus karena berkaitan dengan user lain, silahkan hubungi user yang bersangkutan');
+            return redirect()->back()->with('error', 'Data tidak dapat diedit karena berkaitan dengan user lain, silahkan hubungi user yang bersangkutan');
         }
         // dd($pembelian->pembelianBarang);
         $suppliers = Supplier::all();
@@ -184,44 +163,9 @@ class PembelianController extends Controller
                 'tanggal_pembelian' => $request->tanggal_pembelian,
             ]);
 
-            $totalHarga = 0;
-
-            foreach ($pembelian->pembelianBarang as $pembelianBarang) {
-                $barang = Barang::findOrFail($pembelianBarang->barang_id);
-                $barang->stok -= $pembelianBarang->jumlah;
-                $barang->save();
-            }
-
-            // Hapus detail pembelian lama (barang terkait)
-            $pembelian->pembelianBarang()->delete();
-
-            // Simpan detail pembelian baru
-            foreach ($request->barang_ids as $index => $barangId) {
-                $barang = Barang::findOrFail($barangId);
-                
-                // Hitung persen harga jual lama
-                $persenHargaJualLama = (($barang->harga_jual - $barang->harga_beli) / $barang->harga_beli) + 1;
-                $barang->harga_jual = $request->harga_beli[$index] * $persenHargaJualLama;
-                $barang->save();
-
-                // Tambahkan data baru ke tabel pembelian_barang
-                $pembelian->pembelianBarang()->create([
-                    'barang_id' => $barangId,
-                    'jumlah' => $request->jumlah[$index],
-                    'harga_beli' => $request->harga_beli[$index],
-                ]);
-
-                // Update stok barang
-                $barang->stok += $request->jumlah[$index];
-                $barang->harga_beli = $request->harga_beli[$index];
-                $barang->save();
-
-                // Hitung total harga
-                $totalHarga += $request->harga_beli[$index] * $request->jumlah[$index];
-            }
-
-            $pembelian->total_harga = $totalHarga;
-            $pembelian->save();
+            // Tarik kembali stok dari detail lama, lalu simpan detail baru
+            $this->kurangiStokDanHapusDetail($pembelian);
+            $this->simpanDetailPembelian($pembelian, $request);
 
             DB::commit();
             return redirect()->route('pembelian.index')->with('success', 'Pembelian berhasil diperbarui.');
@@ -243,23 +187,14 @@ class PembelianController extends Controller
             $pembelian = Pembelian::findOrFail($id);
             $user = auth()->user();
 
-            if ($user->role != 'superadmin') {
+            if (! HakAksesGudang::boleh($user, 'transaksi.hapus_semua')) { // v1.7: dulu role == superadmin; kini izin (bawaan hanya superadmin)
                 if ($pembelian->user_id != $user->id) {
+                    DB::rollBack();
                     return redirect()->back()->with('error', 'Data gagal dihapus karena berkaitan dengan user lain, silahkan hubungi user yang bersangkutan');
                 }
             }
             
-            // Kembalikan stok barang
-            foreach ($pembelian->pembelianBarang as $detail) {
-                $barang = Barang::find($detail->barang_id);
-                $barang->stok -= $detail->jumlah;
-                $barang->save();
-            }
-
-            // Hapus detail pembelian
-            $pembelian->pembelianBarang()->delete();
-
-            // Hapus data pembelian utama
+            $this->kurangiStokDanHapusDetail($pembelian);
             $pembelian->delete();
 
             DB::commit();
@@ -293,6 +228,7 @@ class PembelianController extends Controller
             'barang' => 'required|array',
             'barang.*.id' => 'required|exists:barang,id',
             'barang.*.jumlah' => 'required|integer|min:1',
+            'barang.*.kondisi' => 'nullable|in:' . implode(',', KondisiStok::MASUK), // v1.8, opsional: kosong = normal
             'kegiatan' => 'required',
             'tanggal_pembelian' => 'required',
             'laporan_id' => 'required',
@@ -301,6 +237,33 @@ class PembelianController extends Controller
         try {
             // Mulai transaksi database
             DB::beginTransaction();
+
+            // Satu laporan cukup dicatat sekali (cegah stok bertambah dua kali saat Accept terkirim ulang)
+            $this->kunciBarang($request->barang);
+            $sudahAda = Pembelian::with('pembelianBarang')
+                ->where('laporan_id', $request->laporan_id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($sudahAda) {
+                if ($this->isiSama($request->barang, $sudahAda->pembelianBarang)) {
+                    DB::commit();
+
+                    return response()->json([
+                        'status' => 'success',
+                        'message' => 'Barang kembali untuk laporan ini sudah tercatat sebelumnya, tidak dicatat ulang.',
+                        'data' => $sudahAda->withoutRelations(),
+                        'duplikat' => true,
+                    ], 200);
+                }
+
+                DB::rollBack();
+
+                return response()->json([
+                    'status' => 'error',
+                    'message' => "Laporan #{$request->laporan_id} sudah tercatat di gudang (pembelian #{$sudahAda->id}) dengan barang berbeda. Batalkan data lama dulu sebelum mencatat ulang.",
+                ], 409);
+            }
 
             // Simpan data pembelian utama
             $pembelian = Pembelian::create([
@@ -314,18 +277,21 @@ class PembelianController extends Controller
 
             // Looping untuk setiap barang yang dikirim dari web baru
             foreach ($request->barang as $barangData) {
-                $barang = Barang::findOrFail($barangData['id']);
+                $barang = Barang::lockForUpdate()->findOrFail($barangData['id']);
+                // v1.8: normal → stok jual (seperti dulu); rusak → stok_rusak; second → stok_second
+                $kondisi = KondisiStok::normalisasi($barangData['kondisi'] ?? null);
 
                 // Simpan detail pembelian barang
                 $pembelian->pembelianBarang()->create([
                     'pembelian_id' => $pembelian->id,
                     'barang_id' => $barangData['id'],
                     'jumlah' => $barangData['jumlah'],
+                    'kondisi' => $kondisi,
                     'harga_beli' => $barang->harga_beli,
                 ]);
 
-                // Update stok barang
-                $barang->stok += $barangData['jumlah'];
+                // Update stok barang sesuai kondisi
+                $barang->{KondisiStok::kolom($kondisi)} += $barangData['jumlah'];
                 $barang->save();
 
                 // Hitung total harga pembelian
@@ -366,31 +332,20 @@ class PembelianController extends Controller
             // Ambil data created_at dan user_id dari request
             $laporanId = $request->laporan_id;
 
-            // Temukan data penjualan berdasarkan created_at dan user_id
+            // Temukan data pembelian berdasarkan laporan_id
             $pembelian = Pembelian::where('laporan_id', $laporanId)
                                 ->first();
 
-            // Jika penjualan tidak ditemukan, kembalikan response error
+            // Jika pembelian tidak ditemukan, kembalikan response error
             if (!$pembelian) {
+                DB::rollBack();
                 return response()->json([
                     'success' => false,
-                    'message' => 'Data penjualan tidak ditemukan atau bukan milik user yang bersangkutan.'
+                    'message' => 'Data pembelian tidak ditemukan.'
                 ], 404); // 404 Not Found
             }
 
-            // Kembalikan stok barang
-            foreach ($pembelian->pembelianBarang as $detail) {
-                $barang = Barang::find($detail->barang_id);
-                if ($barang) {
-                    $barang->stok -= $detail->jumlah;
-                    $barang->save();
-                }
-            }
-
-            // Hapus detail pembelian
-            $pembelian->pembelianBarang()->delete();
-
-            // Hapus data pembelian utama
+            $this->kurangiStokDanHapusDetail($pembelian);
             $pembelian->delete();
 
             DB::commit();
@@ -417,5 +372,58 @@ class PembelianController extends Controller
                             ->where('laporan_id', $id)
                             ->first();
         return response()->json($pembelian);
+    }
+
+    /**
+     * Simpan detail pembelian dari form web (barang_ids[], jumlah[], harga_beli[]):
+     * stok bertambah, harga_beli barang diperbarui, dan harga_jual mengikuti margin lama.
+     * Dipakai store & update; harus dipanggil di dalam transaksi.
+     */
+    private function simpanDetailPembelian(Pembelian $pembelian, Request $request): void
+    {
+        $totalHarga = 0;
+
+        foreach ($request->barang_ids as $index => $barangId) {
+            $barang = Barang::lockForUpdate()->findOrFail($barangId);
+            $hargaBeliBaru = $request->harga_beli[$index];
+            $jumlah = $request->jumlah[$index];
+
+            // Pertahankan persentase margin lama terhadap harga beli baru
+            $persenHargaJualLama = (($barang->harga_jual - $barang->harga_beli) / $barang->harga_beli) + 1;
+
+            $pembelian->pembelianBarang()->create([
+                'barang_id' => $barangId,
+                'jumlah' => $jumlah,
+                'harga_beli' => $hargaBeliBaru,
+            ]);
+
+            $barang->harga_jual = $hargaBeliBaru * $persenHargaJualLama;
+            $barang->harga_beli = $hargaBeliBaru;
+            $barang->stok += $jumlah;
+            $barang->save();
+
+            $totalHarga += $hargaBeliBaru * $jumlah;
+        }
+
+        $pembelian->total_harga = $totalHarga;
+        $pembelian->save();
+    }
+
+    /**
+     * Tarik kembali stok dari setiap detail pembelian lalu hapus detailnya.
+     * Header pembelian tidak dihapus di sini. Harus dipanggil di dalam transaksi.
+     */
+    private function kurangiStokDanHapusDetail(Pembelian $pembelian): void
+    {
+        foreach ($pembelian->pembelianBarang as $detail) {
+            $barang = Barang::lockForUpdate()->find($detail->barang_id);
+            if ($barang) {
+                // Tarik dari kolom stok sesuai kondisi saat dicatat (pembelian supplier selalu normal)
+                $barang->{KondisiStok::kolom(KondisiStok::normalisasi($detail->kondisi))} -= $detail->jumlah;
+                $barang->save();
+            }
+        }
+
+        $pembelian->pembelianBarang()->delete();
     }
 }

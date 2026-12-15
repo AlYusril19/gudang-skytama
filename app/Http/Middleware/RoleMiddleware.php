@@ -23,6 +23,7 @@ class RoleMiddleware
             return $next($request);
         }
 
-        return redirect('unauthorized'); // Redirect jika role tidak sesuai
+        // Rute /unauthorized tidak pernah ada (dulu berakhir 404); tampilkan 403 yang jelas.
+        abort(403, 'Anda tidak memiliki akses ke halaman ini.');
     }
 }

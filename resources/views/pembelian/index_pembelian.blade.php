@@ -4,7 +4,9 @@
     @include('pembelian.navbar_index_pembelian')
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
+            @if (auth()->user()->can('pembelian.kelola'))
             <a href="{{ route('pembelian.create') }}" class="btn btn-primary mb-0">Add Pembelian</a>
+            @endif
             {{-- <div class=" align-items-center"> --}}
                 <form action="{{ route('pembelian.index') }}" method="GET" class="d-flex me-2">
                     <input type="hidden" name="search" class="form-control me-2" placeholder="Cari Supplier / Kegiatan" value="{{ request('search') }}">
@@ -31,7 +33,7 @@
                 <tbody class="table-border-bottom-0">
                     @foreach ($pembelians as $p)
                         <tr>
-                            <td align="center"><i class="fab fa-angular fa-lg text-danger"></i> <strong>{{ $loop->iteration }}</strong></td>
+                            <td align="center"><i class="fab fa-angular fa-lg text-danger"></i> <strong>{{ $pembelians->firstItem() + $loop->index }}</strong></td>
                             <td align="center">{{ $p->tanggal_pembelian }}</td>
                             <td>{{ $p->supplier->nama ?? '-' }} | {{ $p->user->name ?? '-' }}</td>
                             <td>
@@ -51,12 +53,16 @@
                                         <i class="bx bx-dots-vertical-rounded"></i>
                                     </button>
                                     <div class="dropdown-menu">
+                                        @if (auth()->user()->can('pembelian.kelola'))
                                         <a class="dropdown-item" href="{{ route('pembelian.edit', $p->id) }}"><i class="bx bx-edit-alt me-2"></i> Edit</a>
+                                        @endif
+                                        @if (auth()->user()->can('pembelian.kelola'))
                                         <form action="{{ route('pembelian.destroy', $p->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus data ini?');">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="dropdown-item"><i class="bx bx-trash me-1"></i> Delete</button>
                                         </form>
+                                        @endif
                                     </div>
                                 </div>
                             </td>
@@ -64,6 +70,9 @@
                     @endforeach
                 </tbody>
             </table>
+        </div>
+        <div class="d-flex justify-content-center mt-3">
+            {{ $pembelians->links() }}
         </div>
     </div>
 @endsection

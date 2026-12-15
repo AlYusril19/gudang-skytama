@@ -10,10 +10,13 @@ class SupplierController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $suppliers = Supplier::all();
-        return view('admin.supplier_index', compact('suppliers'));
+        $search = trim((string) $request->input('search'));
+        $suppliers = Supplier::when($search !== '', fn ($q) => $q->where('nama', 'like', "%{$search}%"))->get();
+        $route = route('supplier.index');
+        $titleSearch = 'Cari Supplier';
+        return view('admin.supplier_index', compact('suppliers', 'route', 'titleSearch'));
     }
 
     /**
@@ -96,5 +99,11 @@ class SupplierController extends Controller
         $suppliers->delete();
 
         return redirect()->route('supplier.index')->with('success', 'Supplier berhasil dihapus');
+    }
+
+    /** GET /api/get-supplier — daftar supplier (untuk form pembelian di aplikasi lain). */
+    public function getSuppliers()
+    {
+        return response()->json(Supplier::orderBy('nama')->get());
     }
 }

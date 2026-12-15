@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\HakAksesGudang;
 use Illuminate\Http\Request;
 use QCod\Settings\Setting\Setting;
 
@@ -12,8 +13,7 @@ class SettingController extends Controller
      */
     public function index()
     {
-        $user = auth()->user()->role;
-        if ($user !== 'superadmin') {
+        if (! HakAksesGudang::boleh(auth()->user(), 'setting.bot')) { // v1.7: dulu role == superadmin; kini izin (bawaan hanya superadmin)
             return redirect()->back()->with('error', 'anda tidak diizinkan akses halaman tersebut');
         }
         return view('admin.setting_bot_telegram');

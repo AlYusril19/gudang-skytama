@@ -40,6 +40,12 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // v1.9: sesi login mitra di katalog online, terpisah dari sesi panel (guard web).
+        'katalog' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
     ],
 
     /*

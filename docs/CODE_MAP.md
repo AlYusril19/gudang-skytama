@@ -1,0 +1,189 @@
+# Peta Kode — Web Gudang (Beta-v1.7.0)
+
+Untuk agent AI dan developer: cari fitur di tabel, buka hanya file yang disebut. Semua path relatif
+dari root repo. Kontrak detail ada di dokumen yang ditautkan; file ini hanya peta.
+
+Terakhir dicocokkan dengan kode: 2026-12-13. Bila menambah/memindah file, perbarui baris di sini.
+
+## Daftar isi
+
+1. [Struktur folder](#1-struktur-folder)
+2. [Fitur panel web → file](#2-fitur-panel-web--file)
+3. [Komponen lintas fitur](#3-komponen-lintas-fitur)
+4. [Endpoint API → siapa pemakainya](#4-endpoint-api--siapa-pemakainya)
+5. [Resep perubahan umum](#5-resep-perubahan-umum)
+6. [Jebakan yang sudah diketahui](#6-jebakan-yang-sudah-diketahui)
+
+## 1. Struktur folder
+
+```
+app/
+  Console/Commands/PruneIdleTokens.php   token:prune-idle (jadwal 02:30 di Console/Kernel.php)
+  Console/Commands/KunciAsetBulanan.php  aset:kunci (jadwal harian 00:05, sekali per periode)
+  Console/Commands/BatalOrderKatalogKedaluwarsa.php  katalog:batal-kedaluwarsa (jadwal tiap jam)
+  Console/Commands/CekServer.php         server:cek [--online] (kesehatan server; exit 1 bila ada yang gagal)
+  Helpers/helpers.php                    formatRupiah(), sendTelegramMessage()  (autoload composer "files")
+  Http/Controllers/                      satu controller per fitur; method *Api = endpoint API
+  Http/Controllers/Auth/                 LoginController (web + /api/login v1), LoginApiController (/api/auth/*)
+  Http/Controllers/Concerns/             RecordsOncePerLaporan (kunci stok + cek kiriman ulang)
+  Http/Middleware/                       izin, akun.web, akun.aktif, bukan.mitra, role
+  Models/                                Eloquent; nama tabel tunggal (barang, penjualan, …)
+  Support/HakAksesGudang.php             katalog izin, peta bawaan, cek izin, halaman awal
+config/sanctum.php                       prune_idle_days (env SANCTUM_PRUNE_IDLE_DAYS, default 60)
+database/migrations/                     2026_12_13_* = tambahan v1.7 (index, permissions)
+database/seeders/PermissionSeeder.php    sinkron katalog izin (idempoten)
+resources/views/                         Blade Sneat; layouts/app_sneat.blade.php = sidebar admin
+routes/web.php                           panel (grup auth + akun.web, tiap rute izin:<kode>)
+routes/api.php                           API (auth:sanctum + akun.aktif)
+routes/katalog.php                       katalog online publik v1.9 (domain/prefix dari config/katalog.php)
+docs/                                    dokumentasi (mulai dari README.md)
+graphify-out/                            graf kode hasil graphify (bisa basi)
+```
+
+## 2. Fitur panel web → file
+
+Kolom **Izin** = kode di middleware `izin:`; superadmin selalu lolos.
+
+| Fitur | Rute (nama) | Controller | View | Model / tabel | Izin |
+|---|---|---|---|---|---|
+| Login / logout web | `/`, `/login`, `/logout` | `Auth\LoginController@showLoginForm/login/logout` | `auth/login` | `users` | — |
+| Halaman awal setelah login | `/operator/dashboard` (`operator.dashboard`) | `ProfilController@halamanAwal` → `HakAksesGudang::halamanAwal()` | — | — | login |
+| Dashboard admin | `/admin/dashboard` (`dashboard.*`) | `AdminBerandaController@index` (aset/rusak/hilang lewat `Support/AsetGudang`) | `admin/beranda`, `admin/partials/banding_bulan` | barang, penjualan, pembelian, `MutasiStok`, `AsetBulanan` | `dashboard.lihat` |
+| Barang | `/admin/barang` (`barang.*`), `barang.toggleStatus`, `delete-image` | `BarangController` | `barang/index_barang`, `create_barang`, `edit_barang`, `show_barang` | `Barang`, `Galeri`, `Kategori` | `barang.lihat` / `barang.kelola` |
+| Kategori | `/admin/kategori` (`kategori.*`) | `KategoriController` | `barang/*_kategori_barang` | `Kategori` | `kategori.kelola` |
+| Pembelian (dari supplier) | `/admin/pembelian` (`pembelian.*`), `pembelian.getHargaBeli` | `PembelianController@index/create/store/edit/update/destroy` | `pembelian/index_pembelian`, `create_pembelian`, `edit_pembelian` | `Pembelian`, `PembelianBarang` | `pembelian.lihat` / `pembelian.kelola` |
+| Barang Masuk (dari teknisi) | `/admin/barang-masuk` (`pembelian.indexBarangMasuk`) | `PembelianController@indexBarangMasuk` | `pembelian/index_barang_masuk` | `pembelian` dengan `kegiatan` terisi | `barang_masuk.lihat` |
+| Penjualan (ke customer) | `/admin/penjualan` (`penjualan.*`), `/get-harga-jual`, `/get-stok/{id}` | `PenjualanController@index/create/store/destroy/getHargaJual/getStok` | `penjualan/index_penjualan`, `create_penjualan` | `Penjualan`, `PenjualanBarang` | `penjualan.lihat` / `penjualan.kelola` |
+| Barang Keluar (dari teknisi) | `/admin/barang-keluar` (`penjualan.indexBarangKeluar`) | `PenjualanController@indexBarangKeluar` | `penjualan/index_barang_keluar` | `penjualan` dengan `customer_id` null | `barang_keluar.lihat` |
+| Stok Rusak & Second (v1.8) | `/admin/stok-kondisi` (`stok-kondisi.index/store/harga/destroy`) | `StokKondisiController` (mutasi lewat `Support/KondisiStok`) | `barang/index_stok_kondisi` | `Barang` (`stok_second`, `stok_rusak`, `harga_second`), `MutasiStok` | `stok_kondisi.lihat` / `stok_kondisi.kelola` |
+| Barang Hilang (v1.8) | `/admin/barang-hilang` (`barang-hilang.index/store/destroy`) | `BarangHilangController` (turunan `StokKondisiController`) | `barang/index_barang_hilang` | `MutasiStok` jenis `hilang` | `barang_hilang.lihat` / `barang_hilang.kelola` |
+| Customer | `/admin/customer` (`customer.*`), `customer.arsip` | `CustomerController` (+`toggleArsip`); cek hapus `Support/PemakaianCustomer` | `admin/customer_*` | `Customer` (`mitra_id` → users, `status` aktif/arsip, scope `aktif()`) | `customer.kelola` (+`customer.hapus`) |
+| Supplier | `/admin/supplier` (`supplier.*`) | `SupplierController` | `admin/supplier_*` | `Supplier` | `supplier.kelola` (store juga `pembelian.kelola`) |
+| Akun user | `/admin/users` (`users.*`), `user.toggleStatus` | `UserController@index…destroy/toggleStatus`; cek hapus `Support/PemakaianUser` | `admin/users-index`, `user-create`, `user-edit` | `User` | `user.kelola` (+`user.hapus`) |
+| Setting bot Telegram | `/admin/setting` (`setting.*`) | `SettingController` | `admin/setting_bot_telegram` | paket `qcod/laravel-settings` | `setting.kelola` + `setting.bot` |
+| Kesehatan server | `/admin/kesehatan-server` (`kesehatan-server.index`), `php artisan server:cek` | `KesehatanServerController@index`, `Console/Commands/CekServer`; semua cek di `Support/KesehatanServer` (detak scheduler: cache `kesehatan:detak_scheduler` tiap menit dari `Console/Kernel.php`) | `admin/kesehatan-server` | — (hanya-baca) | `server.kesehatan` |
+| Hak akses role | `/admin/hak-akses` (`hak-akses.index/update`) | `HakAksesController` | `admin/hak-akses` | `permissions`, `role_permissions` | `role:superadmin` saja |
+| Profil sendiri | `/profil`, `/profil/password`, `/profil/foto` (`profil.*`) | `ProfilController` | `profil/edit` | `User` | login |
+| Order katalog online (v1.9) | `/admin/order` (`katalog-order.*`) | `KatalogOrderController` (konfirmasi lewat `Support/Katalog::catatPenjualan`) | `katalog_admin/order_index`, `order_show` | `KatalogOrder`, `KatalogOrderBarang` → `Penjualan` | `order.lihat` / `order.kelola` |
+| Setting katalog (v1.9) | `/admin/katalog-setting` (`katalog-setting.*`) | `KatalogSettingController` | `katalog_admin/setting` | `KatalogOngkirZona`, `KatalogDiskonMitra`, settings `katalog_*` | `katalog.atur` |
+| Beranda staff | `/staff` (`operator.index`) | `OperatorBerandaController@index` | `operator/beranda` | — | `beranda.staff` |
+
+Hapus penjualan/pembelian milik user lain butuh `transaksi.hapus_semua`.
+
+**Katalog online publik (v1.9)** — `routes/katalog.php` (dimuat paling awal dari `web.php`), domain `KATALOG_DOMAIN`
+atau prefix `/katalog` (`config/katalog.php`). Controller di `Http/Controllers/Katalog/`: `BelanjaController`
+(daftar/detail), `KeranjangController` (keranjang session), `OrderPembeliController` (checkout, lacak, order, bukti),
+`AkunMitraController` (login mitra guard `katalog`, Order saya). View `resources/views/katalog/*`, layout
+`layouts/katalog`. Limiter bernama `katalog-*` di `RouteServiceProvider`. Detail: [WEB_ROUTES.md §7](WEB_ROUTES.md#7-katalog-online-v19),
+[CHANGES_v1.9.md](CHANGES_v1.9.md).
+Detail perilaku tiap fitur: [WEB_ROUTES.md §6](WEB_ROUTES.md#6-perilaku-fitur-di-panel).
+
+## 3. Komponen lintas fitur
+
+| Komponen | File | Dipakai untuk |
+|---|---|---|
+| `izin:<kode,…>` | `Http/Middleware/IzinMiddleware.php` | Rute panel web. Salah satu kode cukup. Belum login → `/login`, ditolak → 403. Jangan dipasang di api.php |
+| `akun.web` | `Http/Middleware/AkunWebAktif.php` | Grup panel: keluarkan sesi akun arsip atau tanpa izin web |
+| `akun.aktif` | `Http/Middleware/EnsureAccountActive.php` | API: token akun dengan `status` ≠ `aktif` → 401 |
+| `bukan.mitra` | `Http/Middleware/DenyMitraWrite.php` | API tulis stok: role `mitra` → 403 |
+| `role:<role,…>` | `Http/Middleware/RoleMiddleware.php` | Pola lama; kini hanya `/admin/hak-akses` |
+| `HakAksesGudang` | `Support/HakAksesGudang.php` | `IZIN` (katalog), `BAWAAN` (peta awal, jangan diubah), `boleh()`, `diberikanKeRole()` (izin yang dicentang saja, tanpa jalur superadmin — untuk menu khusus role), `bolehMasukWeb()`, `akunAktif()`, `halamanAwal()`, `simpan()`, `sinkronKatalog()` |
+| `DataTeknisi` | `Support/DataTeknisi.php` | Baca DB teknisi (koneksi `teknisi`, env `TEKNISI_DB_DATABASE`); tidak diatur/gagal = alasan penolakan. `pemakaianKolom()` mencari kolom berisi id di semua tabel teknisi |
+| `PemakaianCustomer` | `Support/PemakaianCustomer.php` | Alasan customer tidak boleh dihapus: penjualan, akun mitra, 5 tabel teknisi |
+| `PemakaianUser` | `Support/PemakaianUser.php` | Alasan user tidak boleh dihapus: penjualan/pembelian/customer/absensi gudang, `users` cermin teknisi, kolom teknisi `user_id`/`teknisi_id`/`mitra_id`/`pengirim_id`/`*_oleh` |
+| `RecordsOncePerLaporan` | `Http/Controllers/Concerns/RecordsOncePerLaporan.php` | `kunciBarang()` (lock baris barang urut id), `isiSama()` (bandingkan jumlah per barang + kondisi, v1.8) |
+| `KondisiStok` | `Support/KondisiStok.php` | v1.8: kondisi `normal`/`second`/`rusak` → kolom stok (`kolom()`), `normalisasi()` (kosong = normal), `hargaJual()` (harga second), katalog `JENIS` mutasi, `catat()` / `batalkan()` mutasi dengan cek stok asal |
+| Sidebar menu | `resources/views/layouts/app_sneat.blade.php` | Menu admin; item disembunyikan per izin |
+| Layout staff | `resources/views/layouts/app_sneat_client.blade.php` | Halaman `/staff` |
+| Helper | `app/Helpers/helpers.php` | `formatRupiah()`, `sendTelegramMessage()` |
+| Pembersih token | `Console/Commands/PruneIdleTokens.php` | `token:prune-idle {--days=} {--dry-run}` |
+| Aset & kerugian | `Support/AsetGudang.php` | v1.8.1: `hitung($awalBulan)` (aset stok normal, rusak, hilang bulan itu), `kunci($awalBulan)` (simpan ke `aset_bulanan` bila belum ada) |
+| Katalog | `Support/Katalog.php` | v1.9: `mitra()` (guard `katalog`), `dipesan()` (stok semu = order baru), `tersedia()`, `labelStok()`, `diskonUntuk()`/`harga()`, `buatKode()`, `normalisasiHp()`, `linkWa()`, `kabariAdmin()` (Telegram), `catatPenjualan()` (order → penjualan, kunci barang) |
+| Kunci aset bulanan | `Console/Commands/KunciAsetBulanan.php` | `aset:kunci {--periode=YYYY-MM} {--dry-run}`; default bulan lalu; idempoten |
+| Batal otomatis order katalog | `Console/Commands/BatalOrderKatalogKedaluwarsa.php` | `katalog:batal-kedaluwarsa {--hari=} {--dry-run}`; hanya status `baru` lebih dari `config('katalog.batal_otomatis_hari')` (bawaan 3); UPDATE bersyarat status=baru supaya tidak bentrok dengan konfirmasi admin |
+
+Alur bisnis (stok, harga, pemisahan jenis transaksi, Telegram):
+[ARCHITECTURE.md §6](ARCHITECTURE.md#6-alur-bisnis-inti). Siklus request & role:
+[ARCHITECTURE.md §4–5](ARCHITECTURE.md#4-siklus-request).
+
+## 4. Endpoint API → siapa pemakainya
+
+Hasil `grep` kode teknisi dan billing (2026-12-13). Endpoint yang dipakai pemakai **harus tetap
+memberi respons yang sama**. Kontrak lengkap: [API.md](API.md).
+
+| Endpoint | Controller@method | Teknisi | Billing | Catatan |
+|---|---|:-:|:-:|---|
+| `POST /api/login` (v1) | `Auth\LoginController@apiLogin` | ✓ | | login utama teknisi |
+| `POST /api/auth/login` | `Auth\LoginApiController@authLogin` | | ✓ | `application=billing`; aplikasi Finance memakai `application=finance` (sejak v1.8.2, token terpisah) |
+| `GET /api/auth/me` | `LoginApiController@me` | | ✓ | billing cek status tiap 5 menit (cache) |
+| `POST /api/auth/logout` | `LoginApiController@logoutApi` | ✓ | ✓ | tanpa `akun.aktif` (akun nonaktif tetap bisa cabut token) |
+| `GET /api/user` | closure | ✓ | | |
+| `PUT /api/user/update` | `UserController@apiUserUpdate` | ✓ | ✓ | termasuk ganti password |
+| `PUT /api/user/profile-update` | `UserController@apiUserProfilUpdate` | ✓ | | file → klien pakai POST + `_method=PUT` |
+| `GET /api/get-user/{id}`, `/get-user-admin`, `/get-username/{name}` | `UserController@apiUser/apiUserAdmin/apiUsername` | ✓ | | |
+| `GET /api/get-teknisi/{id}`, `/get-helper/{id}` | `UserController@apiTeknisi/apiHelper` | ✓ | | |
+| `GET /api/get-customer` | `CustomerController@getCustomers` | ✓ | | paling sering dipanggil; semua customer + field `status` (arsip disaring di select teknisi via `pelangganDipilih()`) |
+| `GET /api/get-barang`, `/get-barang-global`, `/get-barang-kembali` | `BarangController@getBarangs*` | ✓ | | |
+| `GET /api/get-barang-second` | `BarangController@getBarangsSecondApi` | (siap pakai) | | v1.8; teknisi belum memanggilnya (stok second dicek gudang saat `POST /api/penjualan`) |
+| `POST /api/penjualan`, `/penjualan-destroy` | `PenjualanController@storeApi/destroyApi` | ✓ | | Accept/Cancel laporan; `bukan.mitra`; idempoten per `laporan_id` |
+| `POST /api/pembelian`, `/pembelian-destroy` | `PembelianController@storeApi/destroyApi` | ✓ | | sama seperti penjualan; v1.8 `barang.*.kondisi` opsional (teknisi mengirim hanya bila saklar `GUDANG_KONDISI_BARANG` aktif) |
+| `GET /api/get-penjualan/{laporan_id}`, `/get-penjualan-by-id/{id}`, `/get-penjualan-mitra/{id}` | `PenjualanController@getPenjualanApi*/getPenjualanMitraApi` | ✓ | | portal mitra memakai token mitra |
+| `GET /api/get-penjualan-by-ids?ids=` | `PenjualanController@getPenjualanApiByIds` | ✓ | | batch (v1.7); teknisi `App\Services\PenjualanGudang` fallback ke by-id |
+| `GET /api/get-pembelian/{laporan_id}` | `PembelianController@getPembelianApi` | ✓ | | |
+| `POST /api/send-message`, `/send-photo` | `SendMessageTelegram@sendMessageApi/sendPhotoApi` | ✓ | | mitra boleh |
+| `GET /api/get-barang/{id}`, `/get-stok-minim`, `/get-kategori`, `/get-supplier` | `BarangController`, `KategoriController`, `SupplierController` | | | baru v1.7, belum dipakai |
+| `GET /api/public-barang`, `/api/ping` | `BarangController@getBarangsPublic`, closure | | | publik |
+| `GET /api/barangs` (di web.php) | `BarangController@getBarangs` | | | `auth:web,sanctum` |
+
+Di sisi pemakai: teknisi memanggil lewat `ApiResponse` (`app/Helpers/helpers.php`), base URL
+`config('api.base_url')` = env `APP_URL_API`; billing lewat `App\Services\Auth\ApiAuthService`.
+Peran efektif di teknisi diambil dari tabel `peran_user` teknisi, bisa beda dari role gudang
+(mis. `magang` gudang = `magang_admin` di teknisi yang menyetujui laporan) — karena itu API tidak
+membatasi role selain memblok tulis stok oleh `mitra`.
+
+## 5. Resep perubahan umum
+
+**Menambah endpoint API baru**
+1. Method baru di controller fiturnya (akhiran `Api` atau `get…`), jangan ubah method lama.
+2. Daftarkan di grup `['auth:sanctum','akun.aktif']` di `routes/api.php`; tambah `bukan.mitra` bila
+   mengubah stok/data.
+3. Tulis di `docs/API.md` (§3 tabel + bagian baru) dan baris di §4 file ini.
+
+**Mengubah respons endpoint yang sudah dipakai** → anggap memecah teknisi/billing. Tambah field boleh
+(klien mengabaikan field tak dikenal); mengganti/menghapus field, status code, atau aturan akses butuh
+izin owner dan perubahan di pemakai. Catat dampak per aplikasi seperti di `CHANGES_v1.7.md §C`.
+
+**Menambah izin / halaman panel**
+1. Tambah kode di `HakAksesGudang::IZIN` (grup yang cocok). Jangan ubah `BAWAAN`.
+2. Bila role tertentu harus langsung punya izin itu: migration baru yang menyisipkan baris
+   `role_permissions` (jangan edit `2026_12_13_000002`).
+3. Pasang `->middleware('izin:kode')` di rute; sembunyikan tombol/menu dengan
+   `@if (\App\Support\HakAksesGudang::boleh(auth()->user(), 'kode'))`.
+4. Jalankan `php artisan db:seed --class=PermissionSeeder`; perbarui `HAK_AKSES.md §2`.
+
+**Mengubah logika stok** (`store`, `destroy`, `storeApi`, `destroyApi` penjualan/pembelian)
+- Selalu di dalam `DB::beginTransaction()`; setiap `return` error di tengah harus `DB::rollBack()`.
+- Kunci barang dulu (`kunciBarang`) sebelum membaca stok; urutan kunci berdasarkan id (hindari deadlock).
+- Cocokkan tabel dampak di [ARCHITECTURE.md §6.1](ARCHITECTURE.md#61-stok) dan perbarui bila berubah.
+
+**Menambah kolom/tabel** → migration baru (nama `YYYY_MM_DD_HHMMSS_*`), tambahkan ke `$fillable`
+model, perbarui `DATABASE.md`. Kolom baru harus nullable/berdefault agar teknisi tidak terganggu.
+
+**Mengubah pencarian/daftar panel** → lihat [WEB_ROUTES.md §5](WEB_ROUTES.md#5-pencarian--paginasi-v17);
+bungkus `orWhere` dalam closure, eager-load relasi (`with()`), pakai `PER_PAGE`.
+
+## 6. Jebakan yang sudah diketahui
+
+- Format respons API tidak seragam (`success` vs `status`, `message` vs `error`) — disengaja dipertahankan.
+- Rute resource "kelola" harus didaftarkan **sebelum** "lihat" di `web.php`, supaya `/create` tidak
+  tertangkap rute `show`.
+- `Customer` terhubung ke user lewat `mitra_id`, bukan `user_id`.
+- FK ber-`ON DELETE CASCADE`: hapus customer → penjualannya ikut terhapus; hapus user → customer-nya, penjualan &
+  pembelian yang ia catat ikut terhapus. Semua tanpa mengembalikan stok. Karena itu hapus customer/user lewat
+  `PemakaianCustomer`/`PemakaianUser`; jangan menambah hapus permanen lain tanpa cek pemakaian serupa.
+- Pilihan customer di form: pakai `Customer::aktif()`, bukan `Customer::all()`.
+- `users` tidak punya kolom `username`; `LoginApiController@me` tetap mengirim `username: null` (B7).
+- Tabel `absensi`/`absensi_logs` hanya punya model; tidak ada controller/rute di gudang.
+- `kode_barang` dibuat dari ID terakhir + 1 (B11) — bisa bentrok bila dua tambah barang bersamaan.
+- Admin punya `setting.kelola` tetapi tidak `setting.bot` (lihat HAK_AKSES.md).
+- Bug terbuka lain: [KNOWN_ISSUES.md](KNOWN_ISSUES.md) (yang tanpa ✅).

@@ -4,7 +4,9 @@
     @include('barang.navbar_index_barang')
     <div class="card mt-2">
         <div class="card-header d-flex justify-content-between align-items-center">
+            @if (auth()->user()->can('barang.kelola'))
             <a href="{{ route('barang.create') }}" class="btn btn-primary mb-0">Tambah Item</a>
+            @endif
             <div class="align-items-center">
                 <form action="{{ route('barang.index') }}" method="GET" class="d-flex me-2">
                     <input type="hidden" name="status" value="{{ request('status') }}">
@@ -96,14 +98,16 @@
                                     id="status-{{ $barang->id }}"
                                     class="toggle-status"
                                     data-id="{{ $barang->id }}"
-                                    {{ $barang->status == 'aktif' ? 'checked' : '' }}>
+                                    {{ $barang->status == 'aktif' ? 'checked' : '' }}
+                                    @disabled(! auth()->user()->can('barang.kelola'))>
                                 <span class="status-label">{{ $barang->status == 'aktif' ? 'Aktif' : 'Arsip' }}</span>
                                 <br/>
                                 <input type="checkbox"
                                     id="retur-{{ $barang->id }}"
                                     class="toggle-retur"
                                     data-id="{{ $barang->id }}"
-                                    {{ $barang->retur ? 'checked' : '' }}>
+                                    {{ $barang->retur ? 'checked' : '' }}
+                                    @disabled(! auth()->user()->can('barang.kelola'))>
                                 <span class="retur-label">{{ $barang->retur ? 'Bisa Retur' : 'No Retur' }}</span>
                             </td>
                             <td>
@@ -113,12 +117,16 @@
                                     </button>
                                     <div class="dropdown-menu">
                                         <a class="dropdown-item" href="{{ route('barang.show', $barang->id) }}"><i class="bx bx-show-alt me-2"></i> Show</a>
+                                        @if (auth()->user()->can('barang.kelola'))
                                         <a class="dropdown-item" href="{{ route('barang.edit', $barang->id) }}"><i class="bx bx-edit-alt me-2"></i> Edit</a>
+                                        @endif
+                                        @if (auth()->user()->can('barang.kelola'))
                                         <form action="{{ route('barang.destroy', $barang->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus peserta ini?');">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="dropdown-item"><i class="bx bx-trash me-1"></i> Delete</button>
                                         </form>
+                                        @endif
                                     </div>
                                 </div>
                             </td>

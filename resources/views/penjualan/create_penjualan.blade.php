@@ -21,8 +21,17 @@
                 <select name="barang_id" id="barang_id" class="form-control select2">
                     <option value="">Pilih Barang</option>
                     @foreach($barang as $b)
-                        <option value="{{ $b->id }}" data-harga="{{ $b->harga_jual }}">{{ $b->nama_barang }} | {{ formatRupiah($b->harga_jual) }}</option>
+                        <option value="{{ $b->id }}" data-harga="{{ $b->harga_jual }}" data-harga-second="{{ $b->harga_second ?? $b->harga_jual }}">{{ $b->nama_barang }} | {{ formatRupiah($b->harga_jual) }}</option>
                     @endforeach
+                </select>
+            </div>
+
+            {{-- v1.8: ambil dari stok normal (baru) atau stok second --}}
+            <div class="form-group mt-2">
+                <label for="kondisi_barang">Kondisi</label>
+                <select id="kondisi_barang" class="form-control">
+                    <option value="normal">Normal (stok baru)</option>
+                    <option value="second">Second</option>
                 </select>
             </div>
 
@@ -95,13 +104,13 @@
         }
 
         // Function to handle barang selection and fetch stock
-        $('#barang_id').on('change', function() {
-            var barangId = $(this).val();
+        $('#barang_id, #kondisi_barang').on('change', function() {
+            var barangId = $('#barang_id').val();
 
             if (barangId) {
                 // AJAX request to get stock for the selected barang
                 $.ajax({
-                    url: '/get-stok/' + barangId, // URL untuk mengambil stok barang
+                    url: '/get-stok/' + barangId + '?kondisi=' + $('#kondisi_barang').val(), // stok sesuai kondisi
                     method: 'GET',
                     success: function(data) {
                         if (data.stok !== undefined) {
@@ -120,8 +129,9 @@
         // Add Barang to the list
         $('#btn-tambah-barang').on('click', function() {
             var barangId = $('#barang_id').val();
-            var barangNama = $('#barang_id option:selected').text();
-            var hargaJual = parseFloat($('#barang_id option:selected').data('harga'));
+            var kondisi = $('#kondisi_barang').val();
+            var barangNama = $('#barang_id option:selected').text() + (kondisi === 'second' ? ' [SECOND]' : '');
+            var hargaJual = parseFloat($('#barang_id option:selected').data(kondisi === 'second' ? 'harga-second' : 'harga'));
             var jumlah = parseInt($('#jumlah').val());
             var stok = parseInt($('#stok').val());
 
@@ -129,7 +139,7 @@
                 // Cek apakah barang sudah ditambahkan
                 var exists = false;
                 $('#daftar-barang tr').each(function() {
-                    if ($(this).data('barang-id') == barangId) {
+                    if ($(this).data('barang-id') == barangId && $(this).data('kondisi') == kondisi) {
                         exists = true;
                         var currentJumlah = parseInt($(this).find('.jumlah-barang').text());
                         var newJumlah = currentJumlah + jumlah;
@@ -149,7 +159,7 @@
 
                 if (!exists) {
                     var totalHarga = hargaJual * jumlah;
-                    var row = `<tr data-barang-id="${barangId}" data-stok-barang="${stok}">
+                    var row = `<tr data-barang-id="${barangId}" data-kondisi="${kondisi}" data-stok-barang="${stok}">
                         <td>${barangNama}</td>
                         <td>
                             <button type="button" class="btn btn-secondary btn-kurang-barang">-</button>
@@ -157,6 +167,7 @@
                             <button type="button" class="btn btn-secondary btn-tambah-barang">+</button>
                             <input type="hidden" name="barang_ids[]" value="${barangId}">
                             <input type="hidden" name="jumlah[]" value="${jumlah}">
+                            <input type="hidden" name="kondisi[]" value="${kondisi}">
                         </td>
                         <td>
                             <span class="barang-harga-jual">${formatRupiahJS(hargaJual)}</span>
@@ -170,6 +181,7 @@
 
                     // Reset Inputs
                     $('#barang_id').val('');
+                    $('#kondisi_barang').val('normal');
                     $('#jumlah').val(1);
                     $('#stok').val('');
 

@@ -49,6 +49,12 @@ return [
     'expiration' => null,
 
     /*
+    | Token yang tidak dipakai lebih dari N hari dihapus oleh `php artisan token:prune-idle`
+    | (dijadwalkan harian). Token yang masih dipakai tidak tersentuh.
+    */
+    'prune_idle_days' => (int) env('SANCTUM_PRUNE_IDLE_DAYS', 60),
+
+    /*
     |--------------------------------------------------------------------------
     | Token Prefix
     |--------------------------------------------------------------------------

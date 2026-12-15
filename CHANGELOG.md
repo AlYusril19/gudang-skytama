@@ -13,3 +13,103 @@ All notable changes to this template will be documented in this file.
 
 ### Added
 - bugfix edit barang
+## [1.7.0] - [2026-12-13]
+
+Detail lengkap: [docs/CHANGES_v1.7.md](docs/CHANGES_v1.7.md). Endpoint lama tidak berubah (respons GET identik).
+
+### Added
+- API baru: `get-barang/{id}`, `get-stok-minim`, `get-kategori`, `get-supplier`, `get-penjualan-by-ids`, `ping`
+- Search di halaman User, Customer, Supplier, Kategori; search barang juga mencari kode barang
+- Paginasi 100 baris di Penjualan, Barang Keluar, Pembelian, Barang Masuk
+- Migrasi index performa (`laporan_id`, tanggal transaksi, status barang, role/status user)
+- Dokumentasi lengkap di folder `docs/`
+- Hak akses per role: tabel `permissions` + `role_permissions` (izin bawaan = akses lama), panel superadmin
+  `/admin/hak-akses`, middleware `izin:`, menu tampil sesuai izin ([docs/HAK_AKSES.md](docs/HAK_AKSES.md))
+- Halaman Profil Saya (`/profil`): data diri, email, foto, ganti password dengan password lama
+- Arsip customer (Arsipkan/Aktifkan); customer arsip tidak muncul di pilihan customer gudang & teknisi; API `get-customer` bertambah field `status`
+- Menu Beranda Staff hanya tampil untuk role yang dicentang izinnya (bawaan: staff), tidak di superadmin
+- `PermissionSeeder` untuk sinkron katalog izin
+- Izin `user.hapus`, `customer.hapus`, `transaksi.hapus_semua`, `setting.bot` menggantikan cek `role == superadmin` (bawaan tetap hanya superadmin)
+- Tombol aksi di daftar barang, kategori, transaksi, customer, supplier, akun tampil sesuai izin
+
+### Fixed
+- `POST /api/auth/logout` selalu 500
+- Rollback transaksi saat stok kurang; penguncian stok saat transaksi bersamaan
+- Pencarian penjualan/pembelian yang membocorkan filter halaman
+- Query N+1 di halaman barang, pembelian, barang masuk
+- `last_login_at`, `nohp` user baru, `terjual` saat hapus penjualan, bulan pembanding dashboard
+- Halaman `/staff` 500, redirect `/unauthorized` 404 → 403, `php artisan route:list` crash
+- Operator mendapat 404 setelah login (`/operator/dashboard` kini mengarah ke halaman yang diizinkan/profil)
+
+### Security
+- Hapus customer tidak lagi ikut menghapus penjualannya (FK cascade, stok tidak kembali): hapus hanya bila customer tidak dipakai di gudang & teknisi
+- Hapus user tidak lagi ikut menghapus penjualan/pembelian/customer miliknya: hapus hanya bila akun belum dipakai di gudang & teknisi; akun sendiri tidak bisa dihapus
+- `send-photo` hanya menerima file gambar (mencegah file seperti `.env` terkirim)
+- Whitelist `order_by` pada API barang
+- Token akun tidak aktif (mis. `arsip`) ditolak 401 di semua API ber-token, kecuali `auth/logout`
+- Akun `mitra` tidak boleh `penjualan`, `pembelian`, `*-destroy` (403)
+- `POST /api/penjualan` & `/api/pembelian` sekali per `laporan_id` (kirim ulang sama → 200 `duplikat`, isi beda → 409)
+- `GET /api/barangs` butuh login/token (dulu publik dengan harga modal)
+- Login web: akun arsip ditolak; role tanpa izin tidak lagi tetap login setelah ditolak (S9); session lama yang tidak berhak dikeluarkan; session id diperbarui saat login
+- Perintah `token:prune-idle` (terjadwal harian) menghapus token yang tidak dipakai > 60 hari
+
+## [1.9.0] - [2026-12-14]
+
+Detail: [docs/CHANGES_v1.9.md](docs/CHANGES_v1.9.md). Endpoint API tidak berubah (168 respons GET identik).
+
+### Added
+- Katalog online B2B publik (domain sendiri lewat `KATALOG_DOMAIN`, atau `/katalog`): daftar & detail barang,
+  kategori, cari, urutkan, keranjang, checkout tamu tanpa daftar, lacak order (kode + No HP), upload bukti transfer
+- Stok semu: order baru menahan stok di katalog; dua pembeli yang berebut stok terakhir → yang kedua ditolak
+- Login mitra di katalog (akun mitra yang sama, sesi terpisah dari panel): harga mitra, bayar nanti, Order saya
+- Diskon mitra global dan per mitra (bawaan 0% = harga jual)
+- Ongkir manual per zona + opsi kirim mandiri tim Skytama; kota tak terdaftar → ongkir dikonfirmasi admin
+- Panel: menu Katalog Online (Order Masuk, Setting Katalog); konfirmasi order = penjualan biasa ke customer
+  (stok dipotong, tagihan mitra muncul di teknisi); kirim, selesai, batal, ongkir, lunas
+- Izin `order.lihat`, `order.kelola`, `katalog.atur` (bawaan admin); notifikasi Telegram order baru & bukti transfer
+- Tabel `katalog_order`, `katalog_order_barang`, `katalog_ongkir_zona`, `katalog_diskon_mitra`
+- Pembatalan otomatis order `baru` yang tidak dikonfirmasi dalam 3 hari (`katalog:batal-kedaluwarsa`, tiap jam;
+  atur lewat `KATALOG_BATAL_HARI`, 0 = nonaktif)
+- Tampilan katalog mobile-first: navigasi bawah di HP (Katalog, Lacak, Keranjang, Masuk/Order saya), bar aksi tetap
+  di detail/keranjang/checkout, stepper jumlah, langkah status order, lampu stok, warna & font katalog sendiri
+
+### Security
+- Anti-spam checkout: honeypot + limiter bernama per aksi; kode order acak; bukti transfer di disk privat
+
+## [1.8.3] - [2026-12-14]
+
+Detail: [docs/KESEHATAN_SERVER.md](docs/KESEHATAN_SERVER.md). Tidak ada perubahan API.
+
+### Added
+- Menu **Kesehatan Server** (`/admin/kesehatan-server`, izin `server.kesehatan`, bawaan hanya superadmin) dan perintah `php artisan server:cek [--online]`: cek versi PHP & ekstensi, php.ini (memori, batas upload), APP_KEY/APP_DEBUG/APP_URL, cache config & rute, izin tulis folder, `storage:link`, ukuran log & disk, paket composer vs `composer.lock`, koneksi DB, migration tertunda, katalog izin, DB teknisi, cron scheduler, kunci aset bulan lalu, token & koneksi Telegram
+- Detak scheduler tiap menit (cache `kesehatan:detak_scheduler`) untuk mendeteksi cron `schedule:run` yang belum dipasang
+
+## [1.8.2] - [2026-12-14]
+
+### Added
+- `POST /api/auth/login`: identifier aplikasi `finance` (token terpisah dari aplikasi lain; identifier lama & format respons tidak berubah)
+
+## [1.8.1] - [2026-12-14]
+
+### Added
+- Kunci aset bulanan: tabel `aset_bulanan` + command `aset:kunci {--periode=} {--dry-run}`, terjadwal tiap hari 00:05
+  dan hanya mencatat bulan lalu sekali (butuh cron `php artisan schedule:run` tiap menit di server)
+- Dashboard: kartu Barang Rusak (stok rusak × harga beli) dan Barang Hilang (bulan terpilih) sebagai acuan kerugian;
+  badge Terkunci / Belum dikunci / Live di Total Asset; persen aset vs kunci bulan lalu
+
+### Fixed
+- Total Asset hanya menghitung stok normal (rusak, second, hilang tidak dihitung)
+- Persen dashboard tidak lagi "0%" bila bulan lalu kosong; parameter bulan/tahun tidak valid tidak lagi salah bulan / error 500
+
+## [1.8.0] - [2026-12-13]
+
+Detail: [docs/CHANGES_v1.8.md](docs/CHANGES_v1.8.md). Endpoint lama tidak berubah (308 respons GET identik).
+
+### Added
+- Kondisi barang kembali dari laporan teknisi: normal / rusak / second (`barang.*.kondisi` opsional di `POST /api/pembelian`); rusak tidak menambah stok jual
+- Stok second per barang: tambah manual, hasil perbaikan barang rusak, dijual di panel Penjualan, dipakai teknisi sebagai barang keluar (`barang.*.kondisi=second` di `POST /api/penjualan`), harga second
+- Menu Kondisi Stok: Stok Rusak & Second (mutasi + riwayat) dan Barang Hilang (panel gudang; stok berkurang, total kerugian)
+- `GET /api/get-barang-second`
+- Izin `stok_kondisi.lihat/kelola`, `barang_hilang.lihat/kelola` (bawaan admin)
+- Teknisi: pilihan kondisi di form laporan di belakang saklar `GUDANG_KONDISI_BARANG` (default mati)
+

@@ -45,6 +45,7 @@ class LoginApiController extends Controller
 
         $allowedApplications = [
             'billing',
+            'finance',
             'teknisi',
             'gudang',
             'mobile',

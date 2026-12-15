@@ -64,10 +64,14 @@ class Kernel extends HttpKernel
         'signed' => \App\Http\Middleware\ValidateSignature::class,
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
+        'akun.aktif' => \App\Http\Middleware\EnsureAccountActive::class,
+        'bukan.mitra' => \App\Http\Middleware\DenyMitraWrite::class,
     ];
 
     protected $routeMiddleware = [
         // Middleware lainnya
         'role' => \App\Http\Middleware\RoleMiddleware::class,
+        'izin' => \App\Http\Middleware\IzinMiddleware::class, // izin per role (web gudang saja)
+        'akun.web' => \App\Http\Middleware\AkunWebAktif::class, // session web akun nonaktif/tanpa izin dikeluarkan
     ];
 }

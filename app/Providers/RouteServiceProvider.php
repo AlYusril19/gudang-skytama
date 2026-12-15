@@ -28,6 +28,18 @@ class RouteServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });
 
+        // v1.9 katalog online: limiter bernama supaya hitungan tiap aksi terpisah
+        // (throttle:x,y tanpa nama memakai satu hitungan per IP untuk semua rute).
+        foreach ([
+            'katalog-keranjang' => [60, 1],  // tambah ke keranjang
+            'katalog-checkout' => [5, 10],   // buat order
+            'katalog-lacak' => [10, 1],      // cari order (kode + HP)
+            'katalog-bukti' => [10, 10],     // upload bukti transfer
+            'katalog-masuk' => [10, 1],      // login mitra
+        ] as $nama => [$maks, $menit]) {
+            RateLimiter::for($nama, fn (Request $request) => Limit::perMinutes($menit, $maks)->by($nama . '|' . $request->ip()));
+        }
+
         $this->routes(function () {
             Route::middleware('api')
                 ->prefix('api')

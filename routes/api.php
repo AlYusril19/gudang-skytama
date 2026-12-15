@@ -4,9 +4,11 @@ use App\Http\Controllers\Auth\LoginApiController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\BarangController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\KategoriController;
 use App\Http\Controllers\PembelianController;
 use App\Http\Controllers\PenjualanController;
 use App\Http\Controllers\SendMessageTelegram;
+use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\UserController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -22,7 +24,7 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
+Route::middleware(['auth:sanctum', 'akun.aktif'])->get('/user', function (Request $request) {
     return $request->user();
 });
 
@@ -35,9 +37,10 @@ Route::prefix('auth')->group(function () {
 
     Route::middleware('auth:sanctum')->group(function () {
 
-        Route::get('/me', [LoginApiController::class, 'me']);
+        Route::get('/me', [LoginApiController::class, 'me'])->middleware('akun.aktif');
 
-        Route::post('/logout', [LoginApiController::class, 'logout']);
+        // Tanpa cek status: akun yang baru dinonaktifkan tetap bisa mencabut tokennya sendiri.
+        Route::post('/logout', [LoginApiController::class, 'logoutApi']);
 
     });
 
@@ -45,10 +48,12 @@ Route::prefix('auth')->group(function () {
 
 // Route::middleware('auth:sanctum')->put('/user/update', [UserController::class, 'apiUpdate']);
 
-Route::group(['middleware' => ['auth:sanctum']], function () {
+// akun.aktif: token akun nonaktif ditolak 401. bukan.mitra: akun mitra tidak boleh mengubah stok (403).
+Route::group(['middleware' => ['auth:sanctum', 'akun.aktif']], function () {
     Route::get('/get-barang', [BarangController::class, 'getBarangs']);
     Route::get('/get-barang-global', [BarangController::class, 'getBarangsGlobal']);
     Route::get('/get-barang-kembali', [BarangController::class, 'getBarangsKembali']);
+    Route::get('/get-barang-second', [BarangController::class, 'getBarangsSecondApi']); // v1.8: stok second untuk teknisi
     Route::get('/get-customer', [CustomerController::class, 'getCustomers']);
     Route::get('/get-user-admin', [UserController::class, 'apiUserAdmin']);
     Route::get('/get-user/{id}', [UserController::class, 'apiUser']);
@@ -57,16 +62,26 @@ Route::group(['middleware' => ['auth:sanctum']], function () {
     Route::get('/get-teknisi/{id}', [UserController::class, 'apiTeknisi']);
     Route::get('/get-helper/{id}', [UserController::class, 'apiHelper']);
     Route::get('/get-username/{name}', [UserController::class, 'apiUsername']);
-    Route::post('/penjualan', [PenjualanController::class, 'storeApi']);
-    Route::post('/penjualan-destroy', [PenjualanController::class, 'destroyApi']);
+    Route::post('/penjualan', [PenjualanController::class, 'storeApi'])->middleware('bukan.mitra');
+    Route::post('/penjualan-destroy', [PenjualanController::class, 'destroyApi'])->middleware('bukan.mitra');
     Route::get('/get-penjualan/{id}', [PenjualanController::class, 'getPenjualanApi']);
     Route::get('/get-penjualan-by-id/{id}', [PenjualanController::class, 'getPenjualanApiById']);
     Route::get('/get-penjualan-mitra/{id}', [PenjualanController::class, 'getPenjualanMitraApi']);
-    Route::post('/pembelian', [PembelianController::class, 'storeApi']);
-    Route::post('/pembelian-destroy', [PembelianController::class, 'destroyApi']);
+    Route::post('/pembelian', [PembelianController::class, 'storeApi'])->middleware('bukan.mitra');
+    Route::post('/pembelian-destroy', [PembelianController::class, 'destroyApi'])->middleware('bukan.mitra');
     Route::post('/send-message', [SendMessageTelegram::class, 'sendMessageApi']);
     Route::post('/send-photo', [SendMessageTelegram::class, 'sendPhotoApi']);
     Route::get('/get-pembelian/{id}', [PembelianController::class, 'getPembelianApi']);
+
+    // Tambahan v1.7 (baru, tidak mengubah endpoint lama) — lihat docs/API.md §14
+    Route::get('/get-barang/{id}', [BarangController::class, 'getBarangById'])->whereNumber('id');
+    Route::get('/get-stok-minim', [BarangController::class, 'getStokMinim']);
+    Route::get('/get-kategori', [KategoriController::class, 'getKategoris']);
+    Route::get('/get-supplier', [SupplierController::class, 'getSuppliers']);
+    Route::get('/get-penjualan-by-ids', [PenjualanController::class, 'getPenjualanApiByIds']);
 });
+
+// Cek koneksi dari aplikasi lain (teknisi/billing), tanpa token dan tanpa data sensitif.
+Route::get('/ping', fn () => response()->json(['success' => true, 'app' => 'gudang', 'time' => now()->toIso8601String()]));
     Route::get('/public-barang', [BarangController::class, 'getBarangsPublic']);
     // Route::get('/get-username/{name}', [UserController::class, 'apiUsername']);

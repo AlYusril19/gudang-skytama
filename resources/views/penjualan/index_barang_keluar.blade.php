@@ -20,12 +20,12 @@
                 <tbody class="table-border-bottom-0">
                     @foreach ($penjualan as $p)
                         <tr>
-                            <td align="center"><i class="fab fa-angular fa-lg text-danger"></i> <strong>{{ $loop->iteration }}</strong></td>
+                            <td align="center"><i class="fab fa-angular fa-lg text-danger"></i> <strong>{{ $penjualan->firstItem() + $loop->index }}</strong></td>
                             <td align="center">{{ $p->tanggal_penjualan }}</td>
                             <td>{{ $p->customer->nama ?? '-' }} | {{ $p->user->name ?? '-' }}</td>
                             <td>
                                 @foreach ($p->penjualanBarang as $barang)
-                                    {{ $barang->barang->nama_barang }} ({{ $barang->jumlah }} pcs)<br>
+                                    {{ $barang->barang->nama_barang }} ({{ $barang->jumlah }} pcs) @if (($barang->kondisi ?? 'normal') !== 'normal') <span class="badge bg-label-{{ $barang->kondisi === 'rusak' ? 'danger' : 'info' }}">{{ \App\Support\KondisiStok::label($barang->kondisi) }}</span>@endif<br>
                                 @endforeach
                             </td>
                             <td align="right">
@@ -44,6 +44,9 @@
                     @endforeach
                 </tbody>
             </table>
+        </div>
+        <div class="d-flex justify-content-center mt-3">
+            {{ $penjualan->links() }}
         </div>
     </div>
 @endsection

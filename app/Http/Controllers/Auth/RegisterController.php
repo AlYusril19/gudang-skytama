@@ -37,8 +37,8 @@ class RegisterController extends Controller
      */
     public function __construct()
     {
-        // $this->middleware('guest');
-        abort(404);
+        // Registrasi publik dimatikan lewat Auth::routes(['register' => false]) di routes/web.php.
+        $this->middleware('guest');
     }
 
     /**
