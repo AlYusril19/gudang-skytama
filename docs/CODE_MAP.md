@@ -119,7 +119,7 @@ memberi respons yang sama**. Kontrak lengkap: [API.md](API.md).
 | `POST /api/auth/logout` | `LoginApiController@logoutApi` | ✓ | ✓ | tanpa `akun.aktif` (akun nonaktif tetap bisa cabut token) |
 | `GET /api/user` | closure | ✓ | | |
 | `PUT /api/user/update` | `UserController@apiUserUpdate` | ✓ | ✓ | termasuk ganti password |
-| `PUT /api/user/profile-update` | `UserController@apiUserProfilUpdate` | ✓ | | file → klien pakai POST + `_method=PUT` |
+| `PUT /api/user/profile-update` | `UserController@apiUserProfilUpdate` | ✓ | ✓ | file → klien pakai POST + `_method=PUT`; billing sejak Des 2026 (ganti foto dari Profil Saya, JPEG 600 px) |
 | `GET /api/get-user/{id}`, `/get-user-admin`, `/get-username/{name}` | `UserController@apiUser/apiUserAdmin/apiUsername` | ✓ | | |
 | `GET /api/get-teknisi/{id}`, `/get-helper/{id}` | `UserController@apiTeknisi/apiHelper` | ✓ | | |
 | `GET /api/get-user-mitra` | `UserController@apiUserMitra` | ✓ | ✓ | v1.9.2; `bukan.mitra`; mengisi salinan user lokal dengan akun mitra yang belum pernah login (teknisi `UserMirror::syncMitra`, billing `ApiAuthService::syncMitraAccounts`) |

@@ -137,10 +137,12 @@ membuka `/staff`. Sekarang staff login normal dan langsung masuk `/staff`.
 
 | Method | URI | Nama | Fungsi |
 |---|---|---|---|
-| GET | `/profil` | `profil.edit` | Form profil, ganti password, ringkasan izin |
+| GET | `/profil` | `profil.edit` | Kartu foto + tab `?menu=account` (data akun), `notification` (ID Telegram), `security` (ganti password), `akses` (ringkasan izin). Klik foto = popup foto. Tata letak sama dengan profil teknisi & billing (Des 2026) |
 | PUT | `/profil` | `profil.update` | Ubah data + foto (multipart) |
 | PUT | `/profil/password` | `profil.password` | Ganti password |
 | DELETE | `/profil/foto` | `profil.foto.destroy` | Hapus foto |
+
+Form tab Notifikasi & tombol Ganti foto mengirim `name`/`email` tersembunyi (wajib di `profil.update`). Setelah simpan, kembali ke tab asal (`ProfilController::kembali`).
 
 Semua butuh login (`auth`) dan hanya mengubah akun yang sedang login. Validasi mengikuti API yang dipakai
 teknisi/billing (`UserController@apiUserUpdate`, `@apiUserProfilUpdate`):

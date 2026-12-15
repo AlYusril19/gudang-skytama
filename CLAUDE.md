@@ -15,7 +15,7 @@ Detail ada di [docs/](docs/README.md); peta "fitur → file" ada di [docs/CODE_M
 |---|---|---|---|---|
 | Gudang (ini) | `C:\xampp\htdocs\gudang-by-claude` | 8000 | `gudang_skytama_by_claude` | — |
 | Teknisi | `C:\xampp\htdocs\teknisi-by-claude` | 8080 | `teknisi_by_claude` | login v1, data barang/user/customer, catat & batalkan stok saat laporan di-Accept/Cancel, Telegram, portal mitra |
-| Billing | `C:\xampp\htdocs\billing - by Claude` | 8081 | `by_claude_billing` | `auth/login`, `auth/me`, `auth/logout`, `user/update`, dan `get-user-mitra` (salin akun mitra yang belum login) |
+| Billing | `C:\xampp\htdocs\billing - by Claude` | 8081 | `by_claude_billing` | `auth/login`, `auth/me`, `auth/logout`, `user/update` (password, biodata, ID Telegram), `user/profile-update` (foto), dan `get-user-mitra` (salin akun mitra yang belum login) |
 
 Daftar endpoint per pemakai: [docs/CODE_MAP.md §4](docs/CODE_MAP.md#4-endpoint-api--siapa-pemakainya).
 

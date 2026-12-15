@@ -58,7 +58,7 @@ class ProfilController extends Controller
 
         $user->save();
 
-        return redirect()->route('profil.edit')->with('success', 'Profil berhasil diperbarui');
+        return $this->kembali('Profil berhasil diperbarui');
     }
 
     public function updatePassword(Request $request)
@@ -80,7 +80,7 @@ class ProfilController extends Controller
         $user->password = Hash::make($request->password);
         $user->save();
 
-        return redirect()->route('profil.edit')->with('success', 'Password berhasil diganti');
+        return $this->kembali('Password berhasil diganti');
     }
 
     public function destroyFoto(Request $request)
@@ -91,13 +91,22 @@ class ProfilController extends Controller
         $user->photo = null;
         $user->save();
 
-        return redirect()->route('profil.edit')->with('success', 'Foto profil dihapus');
+        return $this->kembali('Foto profil dihapus');
     }
 
     /** Tujuan login operator: halaman pertama yang diizinkan, atau profil. */
     public function halamanAwal(Request $request)
     {
         return redirect(HakAksesGudang::halamanAwal($request->user()) ?? route('profil.edit'));
+    }
+
+    /** Kembali ke tab profil yang sedang dibuka (?menu=...), bukan selalu ke tab Akun. */
+    private function kembali(string $pesan)
+    {
+        $asal = url()->previous();
+        $tujuan = str_starts_with($asal, route('profil.edit')) ? $asal : route('profil.edit');
+
+        return redirect($tujuan)->with('success', $pesan);
     }
 
     private function hapusFotoLama($user): void
