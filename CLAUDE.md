@@ -34,8 +34,6 @@ Daftar endpoint per pemakai: [docs/CODE_MAP.md §4](docs/CODE_MAP.md#4-endpoint-
 6. Jangan commit kecuali diminta owner. Jangan ubah migration yang sudah ada; buat migration baru.
 7. Jangan menghentikan server dev milik owner (port 8000/8080/8081). Untuk uji paralel pakai port lain
    (mis. 8097) lalu matikan proses yang Anda buat sendiri.
-8. `resources/views/admin/user-edit.blade.php` berisi perubahan owner yang belum di-commit — jangan
-   ditimpa.
 
 ## 3. Peta cepat
 
