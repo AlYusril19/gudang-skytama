@@ -78,7 +78,7 @@
 
         <aside id="layout-menu" class="layout-menu menu-vertical menu bg-menu-theme">
           <div class="app-brand demo">
-            <a href="index.html" class="app-brand-link">
+            <a href="{{ \App\Support\HakAksesGudang::halamanAwal(auth()->user()) ?? route('profil.edit') }}" class="app-brand-link">
               <span class="app-brand-logo demo">
                 <svg
                   width="25"
@@ -134,7 +134,7 @@
                   </g>
                 </svg>
               </span>
-              <span class="app-brand-text demo menu-text fw-bolder ms-2">Sneat</span>
+              <span class="app-brand-text demo menu-text fw-bolder ms-2">E-Gudang</span>
             </a>
 
             <a href="javascript:void(0);" class="layout-menu-toggle menu-link text-large ms-auto d-block d-xl-none">
@@ -144,121 +144,7 @@
 
           <div class="menu-inner-shadow"></div>
 
-          <ul class="menu-inner py-1">
-            <!-- Dashboard -->
-            @can('beranda.staff')
-            <li class="menu-item {{ \Route::is('operator.index') ? 'active' : '' }}">
-              <a href="{{ route('operator.index') }}" class="menu-link">
-                <i class="menu-icon tf-icons bx bx-home-circle"></i>
-                <div data-i18n="Analytics">Dashboard</div>
-              </a>
-            </li>
-            @endcan
-
-            <!-- Layouts (menu tampil sesuai izin role) -->
-            @if (auth()->user()->can('kategori.kelola') || auth()->user()->can('barang.lihat') || auth()->user()->can('pembelian.lihat') || auth()->user()->can('penjualan.lihat'))
-            <li class="menu-item {{ \Route::is('barang.*') ||\Route::is('kategori.*') || \Route::is('pembelian.*') || \Route::is('penjualan.*') ? 'active open' : '' }}">
-              <a href="javascript:void(0);" class="menu-link menu-toggle">
-                <i class="menu-icon tf-icons bx bx-package"></i>
-                <div data-i18n="Layouts">Data Barang</div>
-              </a>
-              @can('kategori.kelola')
-              <ul class="menu-sub">
-                <li class="menu-item {{ \Route::is('kategori.*') ? 'active' : '' }}">
-                  <a href="{{ route('kategori.index') }}" class="menu-link">
-                    <div data-i18n="Without menu">Daftar Kategori</div>
-                  </a>
-                </li>
-              </ul>
-              @endcan
-              @can('barang.lihat')
-              <ul class="menu-sub">
-                <li class="menu-item {{ \Route::is('barang.*') ? 'active' : '' }}">
-                  <a href="{{ route('barang.index') }}" class="menu-link">
-                    <div data-i18n="Without menu">Daftar Barang</div>
-                  </a>
-                </li>
-              </ul>
-              @endcan
-              @can('pembelian.lihat')
-              <ul class="menu-sub">
-                <li class="menu-item {{ \Route::is('pembelian.*') ? 'active' : '' }}">
-                  <a href="{{ route('pembelian.index') }}" class="menu-link">
-                    <div data-i18n="Without menu">Daftar Pembelian</div>
-                  </a>
-                </li>
-              </ul>
-              @endcan
-              @can('penjualan.lihat')
-              <ul class="menu-sub">
-                <li class="menu-item {{ \Route::is('penjualan.*') ? 'active' : '' }}">
-                  <a href="{{ route('penjualan.index') }}" class="menu-link">
-                    <div data-i18n="Without menu">Daftar Penjualan</div>
-                  </a>
-                </li>
-              </ul>
-              @endcan
-            </li>
-            @endif
-
-            @can('customer.kelola')
-            <li class="menu-item {{ \Route::is('customer.*') ? 'active open' : '' }}">
-              <a href="javascript:void(0);" class="menu-link menu-toggle">
-                <i class="menu-icon tf-icons bx bx-group"></i>
-                <div data-i18n="Layouts">Customer</div>
-              </a>
-
-              <ul class="menu-sub">
-                <li class="menu-item {{ \Route::is('customer.index') ? 'active' : '' }}">
-                  <a href="{{ route('customer.index') }}" class="menu-link">
-                    <div data-i18n="Without menu">Daftar Customer</div>
-                  </a>
-                </li>
-              </ul>
-            </li>
-            @endcan
-
-            @can('supplier.kelola')
-            <li class="menu-item {{ \Route::is('supplier.*') ? 'active open' : '' }}">
-              <a href="javascript:void(0);" class="menu-link menu-toggle">
-                <i class="menu-icon tf-icons bx bx-store"></i>
-                <div data-i18n="Layouts">Supplier</div>
-              </a>
-
-              <ul class="menu-sub">
-                <li class="menu-item {{ \Route::is('supplier.index') ? 'active' : '' }}">
-                  <a href="{{ route('supplier.index') }}" class="menu-link">
-                    <div data-i18n="Without menu">Daftar Supplier</div>
-                  </a>
-                </li>
-              </ul>
-            </li>
-            @endcan
-
-            <li class="menu-item {{ \Route::is('profil.*') ? 'active' : '' }}">
-              <a href="{{ route('profil.edit') }}" class="menu-link">
-                <i class="menu-icon tf-icons bx bx-user"></i>
-                <div data-i18n="Account">Profil Saya</div>
-              </a>
-            </li>
-
-            {{-- <li class="menu-header small text-uppercase">
-              <span class="menu-header-text">Pages</span>
-            </li>
-            <li class="menu-item {{ \Route::is('users.*') ? 'active open' : '' }}">
-              <a href="javascript:void(0);" class="menu-link menu-toggle">
-                <i class="menu-icon tf-icons bx bx-user"></i>
-                <div data-i18n="Account Settings">Account Settings</div>
-              </a>
-              <ul class="menu-sub">
-                <li class="menu-item {{ \Route::is('users.index') ? 'active' : '' }}">
-                  <a href="{{ route('users.index') }}" class="menu-link">
-                    <div data-i18n="Account">Daftar Akun</div>
-                  </a>
-                </li>
-              </ul>
-            </li> --}}
-          </ul>
+          @include('layouts.partials.menu_sidebar')
         </aside>
         <!-- / Menu -->
 

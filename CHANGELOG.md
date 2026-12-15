@@ -53,6 +53,15 @@ Detail lengkap: [docs/CHANGES_v1.7.md](docs/CHANGES_v1.7.md). Endpoint lama tida
 - Login web: akun arsip ditolak; role tanpa izin tidak lagi tetap login setelah ditolak (S9); session lama yang tidak berhak dikeluarkan; session id diperbarui saat login
 - Perintah `token:prune-idle` (terjadwal harian) menghapus token yang tidak dipakai > 60 hari
 
+## [1.9.1] - [2026-12-15]
+
+### Changed
+- Sidebar dirapikan untuk semua role: satu file `layouts/partials/menu_sidebar.blade.php` dipakai layout utama dan Beranda Staff; dikelompokkan Gudang / Transaksi / Master Data / Pengaturan / Akun (judul hanya tampil bila ada isinya); Transaksi dipecah jadi Penjualan (+ Barang Keluar) dan Pembelian (+ Barang Masuk); Customer & Supplier jadi tautan langsung; Setting Bot & Kesehatan Server pindah ke Pengaturan. Daftar menu per role tidak berubah
+
+### Fixed
+- Logo E-Gudang selalu mengarah ke Dashboard (403 bagi staff/operator/magang); kini ke halaman awal role
+- Sidebar halaman Beranda Staff berbeda dari halaman lain dan bertuliskan "Sneat"
+
 ## [1.9.0] - [2026-12-14]
 
 Detail: [docs/CHANGES_v1.9.md](docs/CHANGES_v1.9.md). Endpoint API tidak berubah (168 respons GET identik).

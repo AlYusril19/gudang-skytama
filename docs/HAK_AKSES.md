@@ -95,8 +95,9 @@ diulang: hanya menambah kode baru (sekaligus memberi ke role bawaan) dan tidak m
 
 ## 3. Menu
 
-`layouts/app_sneat.blade.php` dan `layouts/app_sneat_client.blade.php` menyembunyikan menu tanpa izin
-(grup induk ikut hilang bila semua submenu tersembunyi). Menu baru:
+Sidebar ada di satu file, `layouts/partials/menu_sidebar.blade.php` (dipakai `app_sneat` dan `app_sneat_client`).
+Menu tanpa izin disembunyikan; grup induk dan judul kelompok ikut hilang bila semua isinya tersembunyi.
+Logo E-Gudang mengarah ke `HakAksesGudang::halamanAwal()` (cadangan: Profil), bukan selalu Dashboard. Menu baru:
 
 - **Account Settings → Profil Saya** (semua user) dan link profil di dropdown avatar. Avatar memakai foto
   profil user bila ada.

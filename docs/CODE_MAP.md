@@ -32,7 +32,7 @@ app/
 config/sanctum.php                       prune_idle_days (env SANCTUM_PRUNE_IDLE_DAYS, default 60)
 database/migrations/                     2026_12_13_* = tambahan v1.7 (index, permissions)
 database/seeders/PermissionSeeder.php    sinkron katalog izin (idempoten)
-resources/views/                         Blade Sneat; layouts/app_sneat.blade.php = sidebar admin
+resources/views/                         Blade Sneat; layouts/partials/menu_sidebar.blade.php = sidebar semua role
 routes/web.php                           panel (grup auth + akun.web, tiap rute izin:<kode>)
 routes/api.php                           API (auth:sanctum + akun.aktif)
 routes/katalog.php                       katalog online publik v1.9 (domain/prefix dari config/katalog.php)
@@ -93,8 +93,8 @@ Detail perilaku tiap fitur: [WEB_ROUTES.md §6](WEB_ROUTES.md#6-perilaku-fitur-d
 | `PemakaianUser` | `Support/PemakaianUser.php` | Alasan user tidak boleh dihapus: penjualan/pembelian/customer/absensi gudang, `users` cermin teknisi, kolom teknisi `user_id`/`teknisi_id`/`mitra_id`/`pengirim_id`/`*_oleh` |
 | `RecordsOncePerLaporan` | `Http/Controllers/Concerns/RecordsOncePerLaporan.php` | `kunciBarang()` (lock baris barang urut id), `isiSama()` (bandingkan jumlah per barang + kondisi, v1.8) |
 | `KondisiStok` | `Support/KondisiStok.php` | v1.8: kondisi `normal`/`second`/`rusak` → kolom stok (`kolom()`), `normalisasi()` (kosong = normal), `hargaJual()` (harga second), katalog `JENIS` mutasi, `catat()` / `batalkan()` mutasi dengan cek stok asal |
-| Sidebar menu | `resources/views/layouts/app_sneat.blade.php` | Menu admin; item disembunyikan per izin |
-| Layout staff | `resources/views/layouts/app_sneat_client.blade.php` | Halaman `/staff` |
+| Sidebar menu | `resources/views/layouts/partials/menu_sidebar.blade.php` | Satu menu untuk semua role, di-`@include` oleh `app_sneat` dan `app_sneat_client`. Kelompok: Gudang, Transaksi, Master Data, Pengaturan, Akun; item & judul kelompok disembunyikan per izin. Menu baru → tambah di sini saja |
+| Layout staff | `resources/views/layouts/app_sneat_client.blade.php` | Halaman `/staff` (sidebar sama dengan layout utama) |
 | Helper | `app/Helpers/helpers.php` | `formatRupiah()`, `sendTelegramMessage()` |
 | Pembersih token | `Console/Commands/PruneIdleTokens.php` | `token:prune-idle {--days=} {--dry-run}` |
 | Aset & kerugian | `Support/AsetGudang.php` | v1.8.1: `hitung($awalBulan)` (aset stok normal, rusak, hilang bulan itu), `kunci($awalBulan)` (simpan ke `aset_bulanan` bila belum ada) |
