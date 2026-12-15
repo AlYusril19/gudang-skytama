@@ -79,6 +79,9 @@ Route::group(['middleware' => ['auth:sanctum', 'akun.aktif']], function () {
     Route::get('/get-kategori', [KategoriController::class, 'getKategoris']);
     Route::get('/get-supplier', [SupplierController::class, 'getSuppliers']);
     Route::get('/get-penjualan-by-ids', [PenjualanController::class, 'getPenjualanApiByIds']);
+
+    // v1.9.2: daftar akun mitra supaya teknisi/billing bisa mengelola mitra yang belum pernah login (docs/API.md §7.9)
+    Route::get('/get-user-mitra', [UserController::class, 'apiUserMitra'])->middleware('bukan.mitra');
 });
 
 // Cek koneksi dari aplikasi lain (teknisi/billing), tanpa token dan tanpa data sensitif.

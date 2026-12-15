@@ -266,6 +266,14 @@ class UserController extends Controller
             ->orWhere('role', 'superadmin')->get();
         return response()->json($users);
     }
+    /**
+     * Semua akun role mitra (aktif & nonaktif), field sama dengan get-user/{id}.
+     * Teknisi & billing hanya menyalin user saat login; daftar ini mengisi salinan mereka
+     * supaya admin bisa mengelola mitra yang belum pernah login.
+     */
+    public function apiUserMitra() {
+        return response()->json(User::where('role', 'mitra')->orderBy('name')->get());
+    }
     public function apiUsername($name) {
         $user = User::where('name', $name)->first();
         return response()->json($user);

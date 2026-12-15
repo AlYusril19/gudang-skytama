@@ -122,6 +122,7 @@ memberi respons yang sama**. Kontrak lengkap: [API.md](API.md).
 | `PUT /api/user/profile-update` | `UserController@apiUserProfilUpdate` | ✓ | | file → klien pakai POST + `_method=PUT` |
 | `GET /api/get-user/{id}`, `/get-user-admin`, `/get-username/{name}` | `UserController@apiUser/apiUserAdmin/apiUsername` | ✓ | | |
 | `GET /api/get-teknisi/{id}`, `/get-helper/{id}` | `UserController@apiTeknisi/apiHelper` | ✓ | | |
+| `GET /api/get-user-mitra` | `UserController@apiUserMitra` | ✓ | ✓ | v1.9.2; `bukan.mitra`; mengisi salinan user lokal dengan akun mitra yang belum pernah login (teknisi `UserMirror::syncMitra`, billing `ApiAuthService::syncMitraAccounts`) |
 | `GET /api/get-customer` | `CustomerController@getCustomers` | ✓ | | paling sering dipanggil; semua customer + field `status` (arsip disaring di select teknisi via `pelangganDipilih()`) |
 | `GET /api/get-barang`, `/get-barang-global`, `/get-barang-kembali` | `BarangController@getBarangs*` | ✓ | | |
 | `GET /api/get-barang-second` | `BarangController@getBarangsSecondApi` | (siap pakai) | | v1.8; teknisi belum memanggilnya (stok second dicek gudang saat `POST /api/penjualan`) |

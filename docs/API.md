@@ -122,6 +122,7 @@ Kolom **Auth**: `—` = publik, `Bearer` = butuh token Sanctum.
 | 32 | GET | `/api/get-penjualan-by-ids?ids=` | Bearer | `PenjualanController@getPenjualanApiByIds` | **Baru v1.7** — banyak penjualan sekaligus |
 | 33 | GET | `/api/ping` | — | closure | **Baru v1.7** — cek koneksi |
 | 34 | GET | `/api/get-barang-second` | Bearer | `BarangController@getBarangsSecondApi` | **Baru v1.8** — barang yang punya stok second ([§15](#15-kondisi-barang-v18)) |
+| 35 | GET | `/api/get-user-mitra` | Bearer | `UserController@apiUserMitra` | **Baru v1.9.2** — semua akun role mitra ([§7.8](#78-get-apiget-user-mitra-v192)); token mitra → 403 |
 
 Sejak v1.8, `POST /api/penjualan` dan `POST /api/pembelian` menerima field opsional `barang.*.kondisi`
 (lihat [§15](#15-kondisi-barang-v18)). Kiriman tanpa kondisi berperilaku persis seperti sebelumnya.
@@ -457,6 +458,15 @@ Foto lama dihapus dari disk, foto baru disimpan di `storage/app/public/photos/`.
 ```json
 { "message": "Foto profil berhasil diperbarui!", "photo_url": "/storage/photos/abc123.jpg" }
 ```
+
+### 7.8 `GET /api/get-user-mitra` (v1.9.2)
+
+Semua user role `mitra` (aktif **dan** nonaktif), urut nama. Tiap objek sama dengan `get-user/{id}`.
+Middleware `bukan.mitra`: token akun mitra → **403**.
+
+Gunanya: teknisi & billing hanya menyalin user ke tabel `users` lokal saat user login. Dengan endpoint ini
+admin mereka bisa memilih/mengelola mitra yang **belum pernah login** (teknisi: booking atas nama mitra,
+halaman Role; billing: tautan akun di Mitra Reseller). Pemakai menyaring `status` sendiri.
 
 ---
 

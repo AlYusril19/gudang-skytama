@@ -53,6 +53,11 @@ Detail lengkap: [docs/CHANGES_v1.7.md](docs/CHANGES_v1.7.md). Endpoint lama tida
 - Login web: akun arsip ditolak; role tanpa izin tidak lagi tetap login setelah ditolak (S9); session lama yang tidak berhak dikeluarkan; session id diperbarui saat login
 - Perintah `token:prune-idle` (terjadwal harian) menghapus token yang tidak dipakai > 60 hari
 
+## [1.9.2] - [2026-12-15]
+
+### Added
+- API baru `GET /api/get-user-mitra` (semua akun role mitra, field sama dengan `get-user/{id}`; token mitra → 403). Teknisi & billing memakainya agar admin bisa mengelola mitra yang belum pernah login. Endpoint lama tidak berubah
+
 ## [1.9.1] - [2026-12-15]
 
 ### Changed
