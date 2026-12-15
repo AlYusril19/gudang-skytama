@@ -30,7 +30,19 @@
                     @foreach($users as $user)
                         <tr>
                             <td><i class="fab fa-angular fa-lg text-danger me-3"></i> <strong>{{ $loop->iteration }}</strong></td>
-                            <td>{{ $user->name }}</td>
+                            @php($profil = ['name' => $user->name, 'initials' => collect(preg_split('/\s+/', trim($user->name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('') ?: '?', 'photo' => $user->photo ? asset('storage/'.$user->photo) : null, 'role' => $user->role ? ucfirst($user->role) : null, 'status' => $user->status, 'email' => $user->email, 'nohp' => $user->nohp])
+                            <td>
+                                <button type="button" class="profil-rekan-btn d-flex align-items-center gap-2" data-profil-rekan="{{ json_encode($profil) }}" title="Lihat profil {{ $user->name }}" aria-label="Lihat profil {{ $user->name }}">
+                                    <span class="avatar flex-shrink-0">
+                                        @if ($profil['photo'])
+                                            <img src="{{ $profil['photo'] }}" alt="" class="rounded-circle" loading="lazy">
+                                        @else
+                                            <span class="avatar-initial rounded-circle bg-label-primary">{{ $profil['initials'] }}</span>
+                                        @endif
+                                    </span>
+                                    <span class="profil-rekan-nama">{{ $user->name }}</span>
+                                </button>
+                            </td>
                             <td>{{ $user->email }}</td>
                             <td>{{ $user->role }}</td>
                             <td>
@@ -65,6 +77,7 @@
         </div>
     </div>
     {{-- <hr class="my-12"> --}}
+    @include('admin.partials.profil_rekan')
 @endsection
 
 @section('js')

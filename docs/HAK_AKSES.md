@@ -142,6 +142,8 @@ membuka `/staff`. Sekarang staff login normal dan langsung masuk `/staff`.
 | PUT | `/profil/password` | `profil.password` | Ganti password |
 | DELETE | `/profil/foto` | `profil.foto.destroy` | Hapus foto |
 
+**Popup profil rekan (Des 2026):** di daftar akun (`admin/users-index`), klik foto/nama → popup foto besar, nama, role, status, email, no HP (+ link WhatsApp). Partial `admin/partials/profil_rekan.blade.php`, data dari baris tabel (tanpa rute baru). Alamat, tanggal lahir, ID Telegram tidak ditampilkan. Popup yang sama ada di komentar teknisi & billing.
+
 Form tab Notifikasi & tombol Ganti foto mengirim `name`/`email` tersembunyi (wajib di `profil.update`). Setelah simpan, kembali ke tab asal (`ProfilController::kembali`).
 
 Semua butuh login (`auth`) dan hanya mengubah akun yang sedang login. Validasi mengikuti API yang dipakai
