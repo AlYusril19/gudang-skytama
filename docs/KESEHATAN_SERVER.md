@@ -46,6 +46,19 @@ Halaman panel juga memberi peringatan bila dibuka tanpa HTTPS di produksi.
 
 Scheduler menulis detak ke cache (`kesehatan:detak_scheduler`) setiap menit; dari situ halaman tahu cron berjalan.
 
+**Cara termudah (v1.11.1):** buka Kesehatan Server dari web yang berjalan di server produksi (Debian), klik
+**Panduan server** → tab **Scheduler** → **Unduh pasang-scheduler.sh**, salin ke server, lalu `sudo bash pasang-scheduler.sh`.
+Skrip berisi folder, PHP CLI, dan user web server itu; memasang `cron` bila belum ada, memasang baris crontab untuk
+user web (baris `schedule:run` lama diganti, tidak dobel), lalu menguji sekali. Arahan kuning di halaman hilang
+sendiri setelah scheduler berjalan (detak ≤ 5 menit).
+
+Popup **Panduan server** juga berisi: ringkasan server (OS, web server, PHP web & CLI, php.ini, user web, folder,
+database tanpa password), letak direktori penting (`.env`, log, storage, php.ini, pool PHP-FPM, situs Nginx/Apache,
+crontab), dan perintah Debian siap salin (paket PHP, izin folder, blok Nginx, deploy, cek layanan). Isinya disusun
+oleh `App\Support\PanduanServer`; web tidak menjalankan perintah apa pun di server.
+
+Manual:
+
 - Linux: `* * * * * cd /path/ke/web-gudang && php artisan schedule:run >> /dev/null 2>&1`
 - Windows (XAMPP): Task Scheduler, tiap 1 menit, program `C:\xampp\php\php.exe`, argumen
   `artisan schedule:run`, "Start in" = folder web gudang.

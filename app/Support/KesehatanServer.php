@@ -253,16 +253,22 @@ class KesehatanServer
         }
     }
 
+    /** @return array{0:bool,1:string} [jalan (detak ≤ 5 menit), keterangan] — dipakai tabel & popup Panduan server */
+    public static function statusScheduler(): array
+    {
+        $detak = Cache::get(self::KUNCI_DETAK);
+        $menit = $detak ? (int) now()->diffInMinutes(\Carbon\Carbon::parse($detak)) : null;
+
+        return [$menit !== null && $menit <= 5, $detak ? "terakhir berjalan {$menit} menit lalu" : 'belum pernah tercatat berjalan'];
+    }
+
     private function scheduler(): void
     {
         $g = 'Scheduler (cron)';
-        $detak = Cache::get(self::KUNCI_DETAK);
-        $menit = $detak ? now()->diffInMinutes(\Carbon\Carbon::parse($detak)) : null;
-        $jalan = $menit !== null && $menit <= 5;
-        $this->catat($g, 'schedule:run', $jalan ? self::OK : self::GAGAL,
-            $detak ? "terakhir berjalan {$menit} menit lalu" : 'belum pernah tercatat berjalan',
-            $jalan ? null : 'Tambahkan cron tiap menit: * * * * * cd /path/web-gudang && php artisan schedule:run >> /dev/null 2>&1 '
-                . '(Windows: Task Scheduler tiap 1 menit). Tanpa ini kunci aset bulanan & pembersihan token tidak berjalan.');
+        [$jalan, $ket] = self::statusScheduler();
+        $this->catat($g, 'schedule:run', $jalan ? self::OK : self::GAGAL, $ket,
+            $jalan ? null : 'Tambahkan cron tiap menit: ' . PanduanCron::untukServer()['baris']
+                . ' (lihat tombol Panduan server). Tanpa ini kunci aset bulanan & pembersihan token tidak berjalan.');
 
         if (Schema::hasTable('aset_bulanan')) {
             $periode = now()->subMonthNoOverflow()->format('Y-m');

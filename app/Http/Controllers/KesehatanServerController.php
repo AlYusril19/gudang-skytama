@@ -21,6 +21,34 @@ class KesehatanServerController extends Controller
             'ringkas' => KesehatanServer::ringkas($hasil),
             'online' => $online,
             'https' => $request->isSecure(),
+            'panduan' => self::panduan(),
+            'scheduler' => KesehatanServer::statusScheduler(),
+        ]);
+    }
+
+    /** Skrip pemasang scheduler (.sh) untuk server ini; dijalankan admin sendiri dengan sudo. */
+    public function skripScheduler()
+    {
+        return response(\App\Support\PanduanCron::skrip(), 200, [
+            'Content-Type' => 'text/x-shellscript; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="pasang-scheduler.sh"',
+        ]);
+    }
+
+    /** Isi popup Panduan server; bagian khusus gudang ada di sini. */
+    private static function panduan(): array
+    {
+        return \App\Support\PanduanServer::untukServer([
+            'tugas' => [
+                'Kunci nilai aset gudang tiap bulan (aset:kunci, 00:05) — acuan Total Asset di dashboard.',
+                'Bersihkan token API yang lama tidak dipakai (token:prune-idle, 02:30).',
+                'Penanda scheduler hidup tiap menit (dibaca halaman ini).',
+            ],
+            'antrean' => 'Web gudang memakai antrean sync (tanpa worker), jadi cukup cron scheduler; tidak perlu supervisor.',
+            'perintah' => [
+                ['judul' => 'Cek kesehatan dari terminal', 'ket' => 'Hasil sama dengan halaman ini, tapi memakai PHP CLI. Exit 1 bila ada yang gagal.',
+                    'kode' => 'cd ' . base_path() . ' && sudo -u ' . (\App\Support\PanduanCron::untukServer()['user'] ?: 'www-data') . ' php artisan server:cek --online'],
+            ],
         ]);
     }
 }

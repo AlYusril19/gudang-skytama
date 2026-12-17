@@ -53,6 +53,20 @@ Detail lengkap: [docs/CHANGES_v1.7.md](docs/CHANGES_v1.7.md). Endpoint lama tida
 - Login web: akun arsip ditolak; role tanpa izin tidak lagi tetap login setelah ditolak (S9); session lama yang tidak berhak dikeluarkan; session id diperbarui saat login
 - Perintah `token:prune-idle` (terjadwal harian) menghapus token yang tidak dipakai > 60 hari
 
+## [1.11.1] - [2026-12-17]
+
+Panel web saja; API tidak berubah. Detail: [docs/KESEHATAN_SERVER.md §3](docs/KESEHATAN_SERVER.md).
+
+### Added
+- Kesehatan Server: tombol **Panduan server** membuka popup berisi ringkasan server (OS, web server, PHP web & CLI,
+  php.ini, user web, folder, database tanpa password), letak direktori penting, perintah Debian/Ubuntu yang sudah
+  terisi path server ini (paket, izin folder, blok Nginx, deploy, cek layanan), dan panduan scheduler
+- Unduh `pasang-scheduler.sh` (`GET /admin/kesehatan-server/pasang-scheduler.sh`, izin `server.kesehatan`): skrip
+  pemasang cron `schedule:run` untuk user web, idempoten (baris lama diganti)
+
+### Changed
+- Arahan scheduler di halaman hanya muncul selama scheduler belum berjalan; saran baris cron memakai path server ini
+
 ## [1.11.0] - [2026-12-17]
 
 Panel web saja; API tidak berubah. Rute & pola: [docs/WEB_ROUTES.md §2.6](docs/WEB_ROUTES.md), [docs/CODE_MAP.md](docs/CODE_MAP.md).

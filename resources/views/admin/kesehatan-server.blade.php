@@ -16,7 +16,10 @@
                         tidak mengubah apa pun. Diperiksa {{ now()->format('d-m-Y H:i') }}.
                     </small>
                 </div>
-                <div class="d-flex gap-2">
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#modalPanduanServer">
+                        <i class="bx bx-book-open"></i> Panduan server
+                    </button>
                     <a href="{{ route('kesehatan-server.index') }}" class="btn btn-sm btn-outline-secondary">
                         <i class="bx bx-refresh"></i> Periksa ulang
                     </a>
@@ -42,6 +45,20 @@
                 @endif
             </div>
         </div>
+
+        {{-- Arahan scheduler hanya muncul selama scheduler belum berjalan; panduan lengkap tetap ada di popup --}}
+        @unless ($scheduler[0])
+            <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4" data-arahan-scheduler>
+                <div>
+                    <strong><i class="bx bx-time-five"></i> Scheduler belum berjalan</strong> ({{ $scheduler[1] }}).
+                    Pasang cron <code>schedule:run</code> tiap menit di server, cukup sekali.
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ route('kesehatan-server.skrip-scheduler') }}" class="btn btn-sm btn-warning"><i class="bx bx-download"></i> Unduh pasang-scheduler.sh</a>
+                    <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#modalPanduanServer" data-tab="scheduler">Cara pasang</button>
+                </div>
+            </div>
+        @endunless
 
         @foreach ($grup as $nama => $baris)
             <div class="card mb-4">
@@ -80,4 +97,10 @@
         </div>
     </div>
 </div>
+
+@include('admin.partials.panduan-server', [
+    'schedulerJalan' => $scheduler[0],
+    'schedulerKet' => $scheduler[1],
+    'urlSkrip' => route('kesehatan-server.skrip-scheduler'),
+])
 @endsection

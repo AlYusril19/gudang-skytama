@@ -106,6 +106,7 @@ Route::group(['middleware' => ['auth', 'akun.web']], function () {
     Route::put('/admin/hak-akses', [HakAksesController::class, 'update'])->name('hak-akses.update')->middleware('role:superadmin');
     // Kesehatan server: hanya-baca; bawaan hanya superadmin (izin server.kesehatan tidak diberikan ke role lain).
     Route::get('/admin/kesehatan-server', [\App\Http\Controllers\KesehatanServerController::class, 'index'])->name('kesehatan-server.index')->middleware('izin:server.kesehatan');
+    Route::get('/admin/kesehatan-server/pasang-scheduler.sh', [\App\Http\Controllers\KesehatanServerController::class, 'skripScheduler'])->name('kesehatan-server.skrip-scheduler')->middleware('izin:server.kesehatan');
 
     // Profil milik sendiri: semua user yang login web gudang.
     Route::get('/profil', [ProfilController::class, 'edit'])->name('profil.edit');

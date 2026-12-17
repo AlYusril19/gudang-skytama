@@ -60,7 +60,7 @@ akses ke halaman ini." (sama dengan `RoleMiddleware`; sebelum v1.7 redirect ke `
 | `setting.kelola` | `setting.*`; halaman index & menu juga butuh `setting.bot` (dicek di controller) |
 | `user.hapus`, `customer.hapus` | aksi hapus di `users.destroy` / `customer.destroy` (dicek di controller; bawaan hanya superadmin) |
 | `transaksi.hapus_semua` | hapus penjualan/pembelian milik user lain lewat web (dicek di controller; bawaan hanya superadmin) |
-| `server.kesehatan` | `GET /admin/kesehatan-server` (`kesehatan-server.index`, hanya-baca; `?online=1` uji koneksi Telegram; bawaan hanya superadmin) |
+| `server.kesehatan` | `GET /admin/kesehatan-server` (`kesehatan-server.index`, hanya-baca; `?online=1` uji koneksi Telegram; bawaan hanya superadmin); `GET /admin/kesehatan-server/pasang-scheduler.sh` (`kesehatan-server.skrip-scheduler`, unduh skrip pemasang cron, v1.11.1) |
 | `beranda.staff` | `/staff` |
 
 Resource yang dipecah lihat/kelola didaftarkan dua kali (`except([...])` lalu `only([...])`). Nama rute dan URI
