@@ -142,6 +142,9 @@ Route::group(['middleware' => ['auth', 'akun.web']], function () {
     Route::get('/notifikasi/{id}/buka', [\App\Http\Controllers\NotifikasiController::class, 'buka'])->name('notifikasi.buka');
     Route::post('/notifikasi/baca-semua', [\App\Http\Controllers\NotifikasiController::class, 'bacaSemua'])->name('notifikasi.bacaSemua');
 
+    // v1.11 Panduan pemakaian per role: semua user yang login web gudang, hanya-baca, tanpa izin khusus.
+    Route::get('/panduan', [\App\Http\Controllers\PanduanController::class, 'index'])->name('panduan.index');
+
     // Tujuan login operator (LoginController). Dulu rute ini tidak ada → 404.
     // Kini diarahkan ke halaman pertama yang diizinkan, atau ke profil bila belum punya izin apa pun.
     Route::get('/operator/dashboard', [ProfilController::class, 'halamanAwal'])->name('operator.dashboard');

@@ -76,6 +76,8 @@ Daftar endpoint per pemakai: [docs/CODE_MAP.md §4](docs/CODE_MAP.md#4-endpoint-
 - **Diskusi & pesan (v1.10):** komentar pada data lewat `Support/Diskusi` (hak akses = izin melihat datanya,
   daftar di `Diskusi::JENIS`; tambah jenis baru di sana, bukan izin baru). Pesan pribadi `Support/PesanPribadi`,
   isi cast `encrypted` → APP_KEY jangan diganti. Notifikasi panel = tabel `notifications` (channel database).
+- **Panduan (v1.11):** isi halaman `/panduan` di `config/panduan.php`. Fitur/menu baru → tambah topiknya; siapa yang
+  melihat ditentukan `izin`/`izin_semua`/`untuk` (dihitung `Support/Panduan` dari izin yang berlaku), bukan daftar role tetap.
 - **Penamaan:** bahasa Indonesia untuk method/variabel baru (`kunciBarang`, `halamanAwal`), komentar
   singkat menjelaskan *mengapa*.
 

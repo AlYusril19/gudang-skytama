@@ -161,6 +161,16 @@ Sejak v1.7 staff login web secara normal (punya izin `beranda.staff`) dan langsu
 
 Detail & batasan: [CHANGES_v1.10.md](CHANGES_v1.10.md).
 
+### 2.6 Panduan pemakaian (v1.11) — grup `auth` + `akun.web`, tanpa izin khusus
+
+| Method | URI | Nama | Keterangan |
+|---|---|---|---|
+| GET | `/panduan?role=` | `panduan.index` | Panduan per role, hanya-baca (`PanduanController@index`). `role` = `saya` (bawaan), `semua` (bawaan superadmin), atau kode role. Tab & pencarian disaring di browser; `#topik-<id>` membuka topik |
+
+Isi panduan di `config/panduan.php`. Topik tampil untuk role yang **saat ini** punya izinnya
+(`Support/Panduan::berlakuUntukRole`, membaca `HakAksesGudang`), jadi ikut berubah saat centang Hak Akses diubah.
+Tombol "Buka halaman" hanya untuk topik yang berlaku bagi user (kecuali halaman katalog publik).
+
 ## 3. Endpoint AJAX internal (dipakai view Blade)
 
 Semua butuh session login dengan izin terkait (lihat §2) dan token CSRF untuk method non-GET.

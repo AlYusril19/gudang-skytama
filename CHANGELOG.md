@@ -53,6 +53,16 @@ Detail lengkap: [docs/CHANGES_v1.7.md](docs/CHANGES_v1.7.md). Endpoint lama tida
 - Login web: akun arsip ditolak; role tanpa izin tidak lagi tetap login setelah ditolak (S9); session lama yang tidak berhak dikeluarkan; session id diperbarui saat login
 - Perintah `token:prune-idle` (terjadwal harian) menghapus token yang tidak dipakai > 60 hari
 
+## [1.11.0] - [2026-12-17]
+
+Panel web saja; API tidak berubah. Rute & pola: [docs/WEB_ROUTES.md §2.6](docs/WEB_ROUTES.md), [docs/CODE_MAP.md](docs/CODE_MAP.md).
+
+### Added
+- Halaman **Panduan** (`/panduan`, menu Akun → Panduan) untuk semua role yang login web: panduan langkah demi langkah
+  per fitur, tab "Untuk saya" / "Semua" / per role, pencarian langsung dengan sorotan kata, daftar isi, tips & peringatan,
+  tombol "Buka halaman" sesuai izin, tautan langsung ke topik, tampilan HP
+- Isi panduan terpusat di `config/panduan.php`; topik per role mengikuti izin yang sedang berlaku (`Support/Panduan`)
+
 ## [1.10.0] - [2026-12-15]
 
 Detail: [docs/CHANGES_v1.10.md](docs/CHANGES_v1.10.md). Panel web saja; API tidak berubah.

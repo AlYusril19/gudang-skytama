@@ -110,6 +110,10 @@ Logo E-Gudang mengarah ke `HakAksesGudang::halamanAwal()` (cadangan: Profil), bu
   (barang → `barang.lihat`, lihat `Support/Diskusi::JENIS`). Sengaja tidak ada izin baru, karena memberi izin ke role
   tanpa akses web (mitra/magang) akan membuat role itu bisa login web.
 
+- **Akun → Panduan** (v1.11, `/panduan`): semua user yang login web, tanpa izin baru (alasan sama). Topik per role
+  dihitung dari izin yang sedang berlaku; tab role lain hanya-baca, tombol "Buka halaman" hanya untuk topik yang
+  berlaku bagi user. Role tanpa akses panel (bawaan mitra/magang) diberi topik tentang tempat lain (katalog, web teknisi).
+
 - **Beranda Staff** di menu admin hanya untuk role yang **dicentang** `beranda.staff` di panel (bawaan: staff).
   Superadmin tidak melihat menu ini (cek `HakAksesGudang::diberikanKeRole()`, bukan `@can`), walau rute `/staff` tetap bisa ia buka.
 

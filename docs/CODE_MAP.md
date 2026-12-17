@@ -30,6 +30,7 @@ app/
   Models/                                Eloquent; nama tabel tunggal (barang, penjualan, …)
   Support/HakAksesGudang.php             katalog izin, peta bawaan, cek izin, halaman awal
 config/sanctum.php                       prune_idle_days (env SANCTUM_PRUNE_IDLE_DAYS, default 60)
+config/panduan.php                       isi halaman Panduan (role, kategori, topik + langkah/tips/izin) v1.11
 database/migrations/                     2026_12_13_* = tambahan v1.7 (index, permissions)
 database/seeders/PermissionSeeder.php    sinkron katalog izin (idempoten)
 resources/views/                         Blade Sneat; layouts/partials/menu_sidebar.blade.php = sidebar semua role
@@ -68,6 +69,7 @@ Kolom **Izin** = kode di middleware `izin:`; superadmin selalu lolos.
 | Setting katalog (v1.9) | `/admin/katalog-setting` (`katalog-setting.*`) | `KatalogSettingController` | `katalog_admin/setting` | `KatalogOngkirZona`, `KatalogDiskonMitra`, settings `katalog_*` | `katalog.atur` |
 | Pesan pribadi (v1.10) | `/pesan` (`pesan.*`) | `PesanController` → `Support/PesanPribadi` | `pesan/index`, `pesan/_avatar` | `PesanPercakapan`, `Pesan` (isi `encrypted`) | login web (peserta saja) |
 | Diskusi data (v1.10) | `/komentar/{jenis}/{id}` (`komentar.*`) | `KomentarController` → `Support/Diskusi` | `komentar/_utas` (di-include `barang/show_barang`), `komentar/show` | `Komentar`, `komentar_mention` | izin melihat data (`Diskusi::JENIS`) |
+| Panduan pemakaian (v1.11) | `/panduan` (`panduan.index`) | `PanduanController@index` → `Support/Panduan` | `panduan/index` (search, tab role, accordion; JS di view) | — (isi di `config/panduan.php`) | login web |
 | Notifikasi lonceng (v1.10) | `/notifikasi` (`notifikasi.*`) | `NotifikasiController`; kirim di `Diskusi::beriTahu` | `notifikasi/index`, `layouts/partials/navbar_notifikasi` | `notifications`, `Notifications/KomentarBaru` | login web |
 | Beranda staff | `/staff` (`operator.index`) | `OperatorBerandaController@index` | `operator/beranda` | — | `beranda.staff` |
 
@@ -103,6 +105,7 @@ Detail perilaku tiap fitur: [WEB_ROUTES.md §6](WEB_ROUTES.md#6-perilaku-fitur-d
 | Aset & kerugian | `Support/AsetGudang.php` | v1.8.1: `hitung($awalBulan)` (aset stok normal, rusak, hilang bulan itu), `kunci($awalBulan)` (simpan ke `aset_bulanan` bila belum ada) |
 | Katalog | `Support/Katalog.php` | v1.9: `mitra()` (guard `katalog`), `dipesan()` (stok semu = order baru), `tersedia()`, `labelStok()`, `diskonUntuk()`/`harga()`, `buatKode()`, `normalisasiHp()`, `linkWa()`, `kabariAdmin()` (Telegram), `catatPenjualan()` (order → penjualan, kunci barang) |
 | Diskusi | `Support/Diskusi.php` | v1.10: `JENIS` (data yang bisa didiskusikan + izin melihatnya), `petaMorph()` (dipasang di `AppServiceProvider`), `bolehLihat()`, `idPelihat()`, `utas()`, `kirim()` (mention + notifikasi + Telegram), `hapus()`, `kandidatMention()` |
+| Panduan | `Support/Panduan.php` | v1.11: `roleBisaPanel()`, `berlakuUntukRole()` (izin / izin_semua / untuk), `teks()` (`**tebal**` → `<strong>`, sisanya di-escape), `susun()` (topik per kategori + role + tautan) |
 | PesanPribadi | `Support/PesanPribadi.php` | v1.10: `kontak()`, `bolehDihubungi()`, `percakapan()`, `badge()` (memo per request, aman bila tabel belum ada), `daftar()`, `kirim()`, `tandaiDibaca()`, `format()` |
 | Navbar pesan & lonceng | `resources/views/layouts/partials/navbar_notifikasi.blade.php` | v1.10: di-`@include` kedua layout sebelum dropdown avatar; badge diperbarui tiap 60 detik |
 | Kunci aset bulanan | `Console/Commands/KunciAsetBulanan.php` | `aset:kunci {--periode=YYYY-MM} {--dry-run}`; default bulan lalu; idempoten |
@@ -167,6 +170,12 @@ izin owner dan perubahan di pemakai. Catat dampak per aplikasi seperti di `CHANG
 3. Pasang `->middleware('izin:kode')` di rute; sembunyikan tombol/menu dengan
    `@if (\App\Support\HakAksesGudang::boleh(auth()->user(), 'kode'))`.
 4. Jalankan `php artisan db:seed --class=PermissionSeeder`; perbarui `HAK_AKSES.md §2`.
+
+**Menambah/mengubah panduan** (halaman `/panduan`)
+1. Tambah blok di `config/panduan.php` → `topik` (`id` unik, `kategori`, `judul`, `langkah`, opsional `tips`, `awas`,
+   `kata_kunci`, `rute`). Siapa yang melihat: `izin` (salah satu), `izin_semua`, atau `untuk` (role); kosong = semua
+   role yang bisa masuk panel. Jangan tulis role tetap bila bisa memakai izin.
+2. Fitur/menu baru → tambah topiknya juga, supaya panduan tidak basi. `php artisan config:clear` bila config di-cache.
 
 **Mengubah logika stok** (`store`, `destroy`, `storeApi`, `destroyApi` penjualan/pembelian)
 - Selalu di dalam `DB::beginTransaction()`; setiap `return` error di tengah harus `DB::rollBack()`.

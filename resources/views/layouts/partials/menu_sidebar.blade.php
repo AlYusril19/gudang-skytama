@@ -234,4 +234,11 @@
       <div>Notifikasi</div>
     </a>
   </li>
+  {{-- v1.11: panduan pemakaian (semua role) --}}
+  <li class="menu-item {{ \Route::is('panduan.*') ? 'active' : '' }}">
+    <a href="{{ route('panduan.index') }}" class="menu-link">
+      <i class="menu-icon tf-icons bx bx-book-open"></i>
+      <div>Panduan</div>
+    </a>
+  </li>
 </ul>
