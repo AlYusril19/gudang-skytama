@@ -37,10 +37,18 @@ Daftar endpoint per pemakai: [docs/CODE_MAP.md §4](docs/CODE_MAP.md#4-endpoint-
 
 ## 2a. Commit & versi (bila owner minta commit)
 
-- Web ini sudah lama production: **jangan pakai kata "Beta"** di pesan commit atau nomor versi baru.
-- Format pesan commit rilis: `Version x.y.z (ringkasan singkat)`, sama dengan blok `CHANGELOG.md`.
-  Perubahan kecil tanpa rilis boleh tanpa nomor versi.
-- Penyebutan "Beta-v1.7.0" dll. di docs lama adalah riwayat; biarkan, jangan diubah.
+- Pakai **Semantic Versioning** (semver.org): `MAJOR.MINOR.PATCH`, tanpa "Beta", tanpa angka ke-4.
+  - **MAJOR** naik bila ada perubahan yang tidak kompatibel: respons/kontrak API berubah sehingga web lain wajib
+    ikut diubah, atau alur lama dihapus. MINOR dan PATCH kembali ke 0.
+  - **MINOR** naik untuk fitur atau menu baru yang kompatibel ke belakang. PATCH kembali ke 0.
+  - **PATCH** naik untuk perbaikan bug, keamanan, tampilan, atau dokumentasi tanpa fitur baru.
+- Pesan commit rilis: `vX.Y.Z: ringkasan singkat` (contoh `v1.12.0: ekspor laporan stok ke Excel`). Isi detail di
+  badan commit. Commit kecil yang bukan rilis (mis. hanya docs/aturan) boleh tanpa nomor versi.
+- Satu commit rilis = satu nomor versi, tidak dipakai ulang. Bila owner minta push, buat juga tag beranotasi
+  `git tag -a vX.Y.Z -m "ringkasan"` dan push tag-nya (`git push <remote> vX.Y.Z`).
+- Format lama ("Beta-...", "Version ...", "Version-1.9.10.x", "Billing_v0.1.x") adalah riwayat; jangan diubah.
+- Versi terakhir format lama: `Version 1.11.2` → rilis berikutnya mulai `v1.11.3` (perbaikan) atau `v1.12.0` (fitur).
+  Samakan nomornya dengan blok `CHANGELOG.md` (`## [x.y.z] - [tanggal]`).
 - Push hanya ke remote `skytama` (github gudang-skytama), branch `master`. Jangan sentuh remote `origin`.
 
 ## 3. Peta cepat
