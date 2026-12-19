@@ -57,6 +57,23 @@ database tanpa password), letak direktori penting (`.env`, log, storage, php.ini
 crontab), dan perintah Debian siap salin (paket PHP, izin folder, blok Nginx, deploy, cek layanan). Isinya disusun
 oleh `App\Support\PanduanServer`; web tidak menjalankan perintah apa pun di server.
 
+**Tiga web di satu server (v1.11.2).** Gudang, teknisi, dan billing biasanya memakai user `www-data` yang sama,
+jadi crontab-nya dipakai bersama. Skrip/perintah tiap web hanya mengganti baris miliknya (dikenali dari
+`cd <folder> && `), baris web lain tidak disentuh. Skrip versi sebelum v1.11.2 (dan teknisi/billing versi lama)
+menghapus semua baris `schedule:run`: bila pernah dipakai, jalankan ulang skrip baru di ketiga web.
+
+**Tahan reboot.** `systemctl enable cron` membuat cron menyala sendiri saat boot; `schedule:run` tidak bergantung pada
+Nginx/PHP-FPM. Baris `@reboot sleep 60 && cd <folder> && php artisan schedule:clear-cache` membersihkan kunci
+`withoutOverlapping` yang tertinggal bila server mati di tengah tugas (tanpa ini tugas harian bisa tertahan hingga 24 jam).
+
+Hasil crontab yang benar (user web):
+
+```
+* * * * * cd /var/www/gudang && /usr/bin/php8.2 artisan schedule:run >> /dev/null 2>&1
+@reboot sleep 60 && cd /var/www/gudang && /usr/bin/php8.2 artisan schedule:clear-cache >> /dev/null 2>&1
+(dua baris yang sama untuk folder teknisi dan billing)
+```
+
 Manual:
 
 - Linux: `* * * * * cd /path/ke/web-gudang && php artisan schedule:run >> /dev/null 2>&1`

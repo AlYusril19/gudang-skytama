@@ -53,6 +53,15 @@ Detail lengkap: [docs/CHANGES_v1.7.md](docs/CHANGES_v1.7.md). Endpoint lama tida
 - Login web: akun arsip ditolak; role tanpa izin tidak lagi tetap login setelah ditolak (S9); session lama yang tidak berhak dikeluarkan; session id diperbarui saat login
 - Perintah `token:prune-idle` (terjadwal harian) menghapus token yang tidak dipakai > 60 hari
 
+## [1.11.2] - [2026-12-20]
+
+### Fixed
+- `pasang-scheduler.sh` dulu menghapus **semua** baris `schedule:run` di crontab user web, sehingga memasang
+  scheduler web teknisi/billing di server yang sama mematikan scheduler web lain (dan sebaliknya). Sekarang tiap
+  web hanya mengganti barisnya sendiri (dikenali dari `cd <folder> && `); baris web lain dan baris crontab lain tetap
+- Tahan reboot: skrip mengaktifkan cron saat boot dan menambah baris `@reboot` yang menjalankan
+  `schedule:clear-cache` (kunci `withoutOverlapping` yang tertinggal saat server mati tidak lagi menahan tugas harian)
+
 ## [1.11.1] - [2026-12-17]
 
 Panel web saja; API tidak berubah. Detail: [docs/KESEHATAN_SERVER.md §3](docs/KESEHATAN_SERVER.md).
