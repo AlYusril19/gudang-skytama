@@ -17,9 +17,11 @@
                     </small>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
-                    <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#modalPanduanServer">
-                        <i class="bx bx-book-open"></i> Panduan server
-                    </button>
+                    @if ($panduan)
+                        <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#modalPanduanServer">
+                            <i class="bx bx-book-open"></i> Panduan server
+                        </button>
+                    @endif
                     <a href="{{ route('kesehatan-server.index') }}" class="btn btn-sm btn-outline-secondary">
                         <i class="bx bx-refresh"></i> Periksa ulang
                     </a>
@@ -55,7 +57,9 @@
                 </div>
                 <div class="d-flex flex-wrap gap-2">
                     <a href="{{ route('kesehatan-server.skrip-scheduler') }}" class="btn btn-sm btn-warning"><i class="bx bx-download"></i> Unduh pasang-scheduler.sh</a>
-                    <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#modalPanduanServer" data-tab="scheduler">Cara pasang</button>
+                    @if ($panduan)
+                        <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#modalPanduanServer" data-tab="scheduler">Cara pasang</button>
+                    @endif
                 </div>
             </div>
         @endunless
@@ -98,7 +102,7 @@
     </div>
 </div>
 
-@include('admin.partials.panduan-server', [
+@includeWhen($panduan, 'admin.partials.panduan-server', [
     'schedulerJalan' => $scheduler[0],
     'schedulerKet' => $scheduler[1],
     'urlSkrip' => route('kesehatan-server.skrip-scheduler'),

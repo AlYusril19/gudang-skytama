@@ -21,7 +21,7 @@ class KesehatanServerController extends Controller
             'ringkas' => KesehatanServer::ringkas($hasil),
             'online' => $online,
             'https' => $request->isSecure(),
-            'panduan' => self::panduan(),
+            'panduan' => self::panduanAman(),
             'scheduler' => KesehatanServer::statusScheduler(),
         ]);
     }
@@ -33,6 +33,21 @@ class KesehatanServerController extends Controller
             'Content-Type' => 'text/x-shellscript; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="pasang-scheduler.sh"',
         ]);
+    }
+
+    /**
+     * Popup hanya pelengkap: bila gagal disusun (fungsi PHP dimatikan, izin folder, dll.) halaman pemeriksaan
+     * tetap tampil tanpa tombol Panduan server; penyebabnya dicatat di laravel.log.
+     */
+    private static function panduanAman(): ?array
+    {
+        try {
+            return self::panduan();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
     }
 
     /** Isi popup Panduan server; bagian khusus gudang ada di sini. */

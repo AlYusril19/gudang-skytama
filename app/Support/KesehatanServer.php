@@ -161,7 +161,7 @@ class KesehatanServer
             'laravel.log ' . $this->mb($ukuran),
             $ukuran > 50 * 1024 * 1024 ? 'Arsipkan/kosongkan storage/logs/laravel.log, atau set LOG_CHANNEL=daily.' : null);
 
-        $bebas = @disk_free_space(base_path());
+        $bebas = function_exists('disk_free_space') ? @disk_free_space(base_path()) : false; // sering dimatikan di produksi
         if ($bebas !== false) {
             $this->catat($g, 'Ruang disk', $bebas < 1024 ** 3 ? self::PERINGATAN : self::OK, 'sisa ' . $this->mb($bebas),
                 $bebas < 1024 ** 3 ? 'Kosongkan disk (log, backup lama); upload gambar & database butuh ruang.' : null);

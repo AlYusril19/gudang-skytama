@@ -53,6 +53,13 @@ Detail lengkap: [docs/CHANGES_v1.7.md](docs/CHANGES_v1.7.md). Endpoint lama tida
 - Login web: akun arsip ditolak; role tanpa izin tidak lagi tetap login setelah ditolak (S9); session lama yang tidak berhak dikeluarkan; session id diperbarui saat login
 - Perintah `token:prune-idle` (terjadwal harian) menghapus token yang tidak dipakai > 60 hari
 
+## [1.11.3] - [2026-12-20]
+
+### Fixed
+- Kesehatan Server error 500 di server yang mematikan fungsi PHP lewat `disable_functions` (mis. `php_uname`,
+  `gethostname`, `php_ini_loaded_file`, `disk_free_space`). Fungsi yang mati dilewati (`PanduanServer::aman`);
+  bila popup Panduan server tetap gagal disusun, halaman tampil tanpa tombolnya dan penyebabnya masuk `laravel.log`
+
 ## [1.11.2] - [2026-12-20]
 
 ### Fixed
