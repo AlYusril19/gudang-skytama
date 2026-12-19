@@ -35,6 +35,14 @@ Daftar endpoint per pemakai: [docs/CODE_MAP.md §4](docs/CODE_MAP.md#4-endpoint-
 7. Jangan menghentikan server dev milik owner (port 8000/8080/8081). Untuk uji paralel pakai port lain
    (mis. 8097) lalu matikan proses yang Anda buat sendiri.
 
+## 2a. Commit & versi (bila owner minta commit)
+
+- Web ini sudah lama production: **jangan pakai kata "Beta"** di pesan commit atau nomor versi baru.
+- Format pesan commit rilis: `Version x.y.z (ringkasan singkat)`, sama dengan blok `CHANGELOG.md`.
+  Perubahan kecil tanpa rilis boleh tanpa nomor versi.
+- Penyebutan "Beta-v1.7.0" dll. di docs lama adalah riwayat; biarkan, jangan diubah.
+- Push hanya ke remote `skytama` (github gudang-skytama), branch `master`. Jangan sentuh remote `origin`.
+
 ## 3. Peta cepat
 
 | Butuh | Lihat |
