@@ -139,6 +139,13 @@ Middleware web `akun.web` (`AkunWebAktif`) di semua rute panel/profil/staff meng
 sudah tidak berhak: akun yang diarsipkan saat masih login, atau role yang izinnya habis dicabut. Redirect ke
 `/login` dengan pesan. Session id juga diperbarui saat login berhasil (cegah session fixation).
 
+**Logout otomatis saat diam (v1.12).** Sesi web keluar setelah `config('session.batas_diam')` detik tanpa aktivitas
+(env `SESSION_BATAS_DIAM`, bawaan 600; 0 = mati). Browser (`public/js/sesi-diam.js`, dipasang di `app_sneat` dan
+`app_sneat_client`) menghitung gerak kursor/klik/ketik/gulir/sentuh, sinkron antar-tab lewat localStorage, dan
+memberi hitung mundur 30 detik. Middleware `SesiDiam` (grup `web`) jadi pengaman bila tab ditutup: request setelah
+batas + 120 detik → logout + `/login` (JSON: 401 `{sesi_habis:true}`). Request dengan header `X-Sesi-Latar` (badge pesan
+berkala) tidak memperpanjang sesi. Hanya guard `web`; API (Sanctum) dan katalog mitra (guard `katalog`) tidak terpengaruh.
+
 Dampak ke staff: sebelumnya staff melihat pesan *Permission Denied* tetapi sebenarnya tetap login dan bisa
 membuka `/staff`. Sekarang staff login normal dan langsung masuk `/staff`.
 

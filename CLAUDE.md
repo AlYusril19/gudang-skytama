@@ -94,6 +94,9 @@ Daftar endpoint per pemakai: [docs/CODE_MAP.md §4](docs/CODE_MAP.md#4-endpoint-
   isi cast `encrypted` → APP_KEY jangan diganti. Notifikasi panel = tabel `notifications` (channel database).
 - **Panduan (v1.11):** isi halaman `/panduan` di `config/panduan.php`. Fitur/menu baru → tambah topiknya; siapa yang
   melihat ditentukan `izin`/`izin_semua`/`untuk` (dihitung `Support/Panduan` dari izin yang berlaku), bukan daftar role tetap.
+- **Sesi web (v1.12):** logout otomatis saat diam = `public/js/sesi-diam.js` + middleware `SesiDiam` (grup `web`).
+  Polling/AJAX berkala yang bukan aksi user → beri header `X-Sesi-Latar: 1`, supaya tidak memperpanjang sesi.
+  Layout panel baru wajib memuat `<meta name="csrf-token">` dan skrip `sesi-diam.js` seperti `app_sneat`.
 - **Penamaan:** bahasa Indonesia untuk method/variabel baru (`kunciBarang`, `halamanAwal`), komentar
   singkat menjelaskan *mengapa*.
 

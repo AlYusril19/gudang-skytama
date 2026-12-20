@@ -69,8 +69,9 @@ return [
             'awas' => [
                 'Akun berstatus **arsip** tidak bisa login. Hubungi admin gudang bila akun Anda perlu diaktifkan lagi.',
                 'Lupa password? Minta admin atau superadmin mengatur ulang lewat menu Daftar Akun.',
+                'Diam **10 menit** tanpa menggerakkan kursor, mengetik, atau menggulir = keluar otomatis. 30 detik sebelumnya muncul hitung mundur; gerakkan kursor atau tekan **Tetap masuk** untuk lanjut. Simpan isian form sebelum meninggalkan komputer.',
             ],
-            'kata_kunci' => 'login sign in keluar logout lupa password',
+            'kata_kunci' => 'login sign in keluar logout lupa password sesi habis otomatis diam idle timeout',
         ],
         [
             'id' => 'menu',

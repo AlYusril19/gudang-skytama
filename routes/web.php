@@ -44,6 +44,10 @@ Auth::routes(['register' => false]);
 // = peta lama, jadi admin & superadmin tetap membuka halaman yang sama. Superadmin selalu punya semua izin.
 // Catatan urutan: resource "kelola" (berisi /create) didaftarkan SEBELUM "lihat" (berisi /{id}),
 // supaya /admin/xxx/create tidak tertangkap rute show.
+// Logout otomatis saat diam (public/js/sesi-diam.js). Detak butuh login; habis boleh tanpa login/CSRF.
+Route::get('/sesi/detak', [\App\Http\Controllers\SesiController::class, 'detak'])->middleware(['auth', 'akun.web'])->name('sesi.detak');
+Route::post('/sesi/habis', [\App\Http\Controllers\SesiController::class, 'habis'])->name('sesi.habis');
+
 Route::group(['middleware' => ['auth', 'akun.web']], function () {
     // Route::get('/admin/dashboard', [AdminBerandaController::class, 'index'])->name('admin.index');
     Route::resource('/admin/dashboard', AdminBerandaController::class)->middleware('izin:dashboard.lihat');

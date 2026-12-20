@@ -36,6 +36,12 @@ return [
     'expire_on_close' => false,
 
     /*
+    | Logout otomatis web gudang bila user diam (tanpa gerak kursor/ketik/gulir) selama N detik.
+    | Peringatan muncul 30 detik sebelumnya. 0 = mati. Lihat App\Http\Middleware\SesiDiam.
+    */
+    'batas_diam' => (int) env('SESSION_BATAS_DIAM', 600),
+
+    /*
     |--------------------------------------------------------------------------
     | Session Encryption
     |--------------------------------------------------------------------------

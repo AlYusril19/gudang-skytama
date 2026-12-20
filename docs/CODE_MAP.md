@@ -89,6 +89,7 @@ Detail perilaku tiap fitur: [WEB_ROUTES.md §6](WEB_ROUTES.md#6-perilaku-fitur-d
 |---|---|---|
 | `izin:<kode,…>` | `Http/Middleware/IzinMiddleware.php` | Rute panel web. Salah satu kode cukup. Belum login → `/login`, ditolak → 403. Jangan dipasang di api.php |
 | `akun.web` | `Http/Middleware/AkunWebAktif.php` | Grup panel: keluarkan sesi akun arsip atau tanpa izin web |
+| `SesiDiam` | `Http/Middleware/SesiDiam.php` + `public/js/sesi-diam.js` + `SesiController` | v1.12: logout otomatis saat diam (grup `web`, `session.batas_diam`). JS: hitung diam, peringatan 30 dtk, sinkron antar-tab, detak + token CSRF, pemberitahuan 401/419 untuk AJAX/fetch. Request latar (polling) → kirim header `X-Sesi-Latar` agar tidak dihitung aktivitas |
 | `akun.aktif` | `Http/Middleware/EnsureAccountActive.php` | API: token akun dengan `status` ≠ `aktif` → 401 |
 | `bukan.mitra` | `Http/Middleware/DenyMitraWrite.php` | API tulis stok: role `mitra` → 403 |
 | `role:<role,…>` | `Http/Middleware/RoleMiddleware.php` | Pola lama; kini hanya `/admin/hak-akses` |

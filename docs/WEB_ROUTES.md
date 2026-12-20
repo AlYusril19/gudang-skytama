@@ -16,6 +16,8 @@ Rute di [routes/web.php](../routes/web.php) memakai middleware grup `web` (sessi
 | GET | `/login` | `login` | `LoginController@showLoginForm` | dari `Auth::routes()` |
 | POST | `/login` | – | `LoginController@login` | Validasi `email`, `password`; redirect sesuai role (lihat bawah) |
 | POST | `/logout` | `logout` | `LoginController@logout` | `Auth::logout()` lalu redirect `/` |
+| GET | `/sesi/detak` | `sesi.detak` | `SesiController@detak` | v1.12: `auth` + `akun.web`. Dipanggil `public/js/sesi-diam.js` saat user aktif (≥ 60 detik sekali); JSON `{token, batas}` (token CSRF terbaru) |
+| POST | `/sesi/habis` | `sesi.habis` | `SesiController@habis` | v1.12: logout otomatis saat diam → `/login` + pesan. **Dikecualikan dari CSRF** (token bisa sudah kedaluwarsa; akibat terburuk user keluar dari sesinya sendiri) |
 | GET/POST | `/register` | – | – | **Dinonaktifkan** (`register => false`) — 404 |
 | GET | `/password/reset` | `password.request` | `ForgotPasswordController@showLinkRequestForm` | Laravel UI standar |
 | POST | `/password/email` | `password.email` | `ForgotPasswordController@sendResetLinkEmail` | butuh konfigurasi mail |

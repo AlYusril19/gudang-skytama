@@ -53,6 +53,21 @@ Detail lengkap: [docs/CHANGES_v1.7.md](docs/CHANGES_v1.7.md). Endpoint lama tida
 - Login web: akun arsip ditolak; role tanpa izin tidak lagi tetap login setelah ditolak (S9); session lama yang tidak berhak dikeluarkan; session id diperbarui saat login
 - Perintah `token:prune-idle` (terjadwal harian) menghapus token yang tidak dipakai > 60 hari
 
+## [1.12.0] - [2026-12-20]
+
+### Added
+- Logout otomatis web gudang setelah **10 menit** tanpa aktivitas (gerak kursor, klik, ketik, gulir, sentuh).
+  30 detik sebelumnya muncul hitung mundur (juga di judul tab) dengan tombol *Tetap masuk* / *Keluar sekarang*.
+  Semua tab gudang berbagi satu hitungan: aktif di satu tab menjaga tab lain, keluar di satu tab mengeluarkan semua.
+  Batas diatur `SESSION_BATAS_DIAM` (detik, bawaan 600; 0 = mati). File: `public/js/sesi-diam.js`,
+  `Http/Middleware/SesiDiam.php` (grup `web`), `SesiController@detak/habis`
+- Pengaman server: tab ditutup/komputer tidur lalu kembali setelah batas + 2 menit → dikeluarkan ke login dengan pesan
+  (request JSON → 401 `sesi_habis`). Badge pesan berkala (header `X-Sesi-Latar`) tidak dihitung sebagai aktivitas
+- Halaman lebih tahan sesi habis: detak tiap ≥ 60 detik saat aktif memperbarui sesi & token CSRF di halaman yang lama
+  terbuka (form tidak lagi gagal 419); AJAX/fetch yang mendapat 401/419 memunculkan pemberitahuan *Sesi Anda sudah
+  berakhir* + tombol login, bukan gagal diam-diam; `$.ajax` ke web ini otomatis membawa `X-CSRF-TOKEN`
+- Topik Panduan "Masuk ke panel gudang" menjelaskan logout otomatis
+
 ## [1.11.3] - [2026-12-20]
 
 ### Fixed

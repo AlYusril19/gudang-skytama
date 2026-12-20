@@ -30,6 +30,7 @@
     <title>DATA GUDANG</title>
 
     <meta name="description" content="" />
+    <meta name="csrf-token" content="{{ csrf_token() }}" />
 
     <!-- Favicon -->
     <link rel="icon" type="image/x-icon" href="{{ asset('sneat') }}/assets/img/favicon/favicon.ico" />
@@ -368,6 +369,11 @@
 
     <!-- Page JS -->
     <script src="{{ asset('sneat') }}/assets/js/dashboards-analytics.js"></script>
+
+    {{-- Logout otomatis saat diam + penanganan sesi habis untuk AJAX (v1.12.0) --}}
+    <script src="{{ asset('js/sesi-diam.js') }}?v=1"
+      data-batas="{{ (int) config('session.batas_diam', 600) }}" data-peringatan="30"
+      data-detak="{{ route('sesi.detak') }}" data-habis="{{ route('sesi.habis') }}" data-login="{{ route('login') }}"></script>
 
     @yield('js')
 

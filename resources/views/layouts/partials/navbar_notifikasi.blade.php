@@ -71,7 +71,7 @@
     }
     setInterval(function () {
       if (document.hidden) return;
-      fetch(url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+      fetch(url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-Sesi-Latar': '1' }, credentials: 'same-origin' })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (d) { if (!d) return; pasang('[data-badge-pesan]', d.pesan); pasang('[data-badge-notif]', d.notifikasi); })
         .catch(function () {});

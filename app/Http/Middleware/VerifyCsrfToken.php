@@ -12,6 +12,6 @@ class VerifyCsrfToken extends Middleware
      * @var array<int, string>
      */
     protected $except = [
-        //
+        'sesi/habis', // logout otomatis: token bisa sudah kedaluwarsa (SesiController@habis)
     ];
 }
