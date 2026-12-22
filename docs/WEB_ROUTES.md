@@ -153,10 +153,15 @@ Sejak v1.7 staff login web secara normal (punya izin `beranda.staff`) dan langsu
 | GET | `/pesan/{percakapan}` | `pesan.show` | Isi percakapan (200 terakhir), tandai dibaca. Bukan peserta → 404 |
 | GET | `/pesan/{percakapan}/baru?setelah=id` | `pesan.baru` | Polling JSON: pesan baru, `dibaca_sampai`, `belum_total` |
 | POST | `/pesan/{percakapan}` | `pesan.kirim` | `isi` (maks 2000). JSON bila `Accept: application/json`, selain itu redirect. Lawan nonaktif → 422 |
-| GET | `/komentar/{jenis}/{id}` | `komentar.show` | Halaman diskusi. `jenis` ∈ `Diskusi::JENIS` (kini `barang`); tanpa izin melihat data → 403 |
-| POST | `/komentar/{jenis}/{id}` | `komentar.store` | `isi` (maks 2000), `mention[]` (id user). Tag user tanpa akses → error validasi |
+| GET | `/komentar/{jenis}/{id}` | `komentar.show` | Halaman diskusi. `jenis` ∈ `Diskusi::JENIS` (`barang`, `penjualan`, `pembelian`, `pengajuan` — v1.14); tanpa izin melihat data → 403. Header `Accept: application/json` (popup, v1.14) → JSON `{label, url_data, jumlah, html}` |
+| POST | `/komentar/{jenis}/{id}` | `komentar.store` | `isi` (maks 2000), `mention[]` (id user), `privat` (v1.14, opsional). Tag user tanpa akses → error validasi. `privat=1` → tidak disimpan sebagai komentar; `Diskusi::kirimPrivat` mengirim pesan pribadi ke tiap user yang di-tag (wajib ≥1, maks 5) berisi perihal + tautan relatif ke data; 1 penerima → redirect ke `pesan.show`. Mode JSON (popup): komentar biasa → `{label, url_data, jumlah, html, pesan}`; privat → `{redirect, pesan}`; validasi → 422. `komentar.destroy` juga menjawab JSON yang sama bila diminta |
 | GET | `/komentar/{jenis}/{id}/pengguna?q=` | `komentar.pengguna` | JSON kandidat @mention (maks 8) |
 | DELETE | `/komentar/hapus/{komentar}` | `komentar.destroy` | Hanya penulis (403 untuk orang lain); soft delete |
+
+v1.14: form komentar punya **Tag cepat** (`Diskusi::tagCepat`): pembuat data (`user_id`) lalu admin/superadmin yang
+boleh melihat data itu. Pembuat yang tidak punya izin melihat (mis. teknisi/staff pada penjualan dari laporan) tidak
+ditawarkan. `penjualan.show` / `pembelian.show` (`PenjualanController@show`, `PembelianController@show`) = detail +
+diskusi; sebelum v1.14 halaman ini kosong.
 | GET | `/notifikasi` | `notifikasi.index` | Notifikasi milik sendiri, 30/halaman |
 | GET | `/notifikasi/{id}/buka` | `notifikasi.buka` | Tandai dibaca + redirect ke path internal di `data.url` |
 | POST | `/notifikasi/baca-semua` | `notifikasi.bacaSemua` | Tandai semua dibaca |
@@ -172,6 +177,23 @@ Detail & batasan: [CHANGES_v1.10.md](CHANGES_v1.10.md).
 Isi panduan di `config/panduan.php`. Topik tampil untuk role yang **saat ini** punya izinnya
 (`Support/Panduan::berlakuUntukRole`, membaca `HakAksesGudang`), jadi ikut berubah saat centang Hak Akses diubah.
 Tombol "Buka halaman" hanya untuk topik yang berlaku bagi user (kecuali halaman katalog publik).
+
+### 2.7 Pengajuan transaksi operator (v1.13) — `PengajuanTransaksiController`
+
+| Method | URI | Nama | Izin | Keterangan |
+|---|---|---|---|---|
+| GET | `/admin/pengajuan?status=` | `pengajuan.index` | `penjualan.ajukan,pembelian.ajukan,transaksi.setujui` | Penyetuju melihat semua, pengaju hanya miliknya. `status` = `menunggu` (bawaan)/`disetujui`/`ditolak`/`dibatalkan`; 100/halaman |
+| GET | `/admin/pengajuan/{id}` | `pengajuan.show` | sama | Detail; pengaju lain → 403 |
+| GET | `/admin/pengajuan/{jenis}/baru` | `pengajuan.create` | `{jenis}.ajukan` | `jenis` = `penjualan`/`pembelian`; form sama dengan admin |
+| POST | `/admin/pengajuan/{jenis}` | `pengajuan.store` | `{jenis}.ajukan` | Validasi sama dengan `store` admin + `catatan`. Penjualan: stok dicek, stok **tidak** berubah |
+| GET/PUT | `/admin/pengajuan/{id}/ubah`, `/admin/pengajuan/{id}` | `pengajuan.edit/update` | pengaju sendiri, status menunggu | |
+| POST | `/admin/pengajuan/{id}/batal` | `pengajuan.batal` | pengaju sendiri, status menunggu | |
+| POST | `/admin/pengajuan/{id}/setujui` | `pengajuan.setujui` | `transaksi.setujui` | Dicatat lewat `TransaksiGudang` atas nama pengaju (baris dikunci, tidak bisa dobel). Stok kurang → error, tetap menunggu |
+| POST | `/admin/pengajuan/{id}/tolak` | `pengajuan.tolak` | `transaksi.setujui` | `alasan_tolak` wajib |
+
+Penyetuju tidak bisa memproses pengajuannya sendiri (kecuali superadmin). Notifikasi lonceng: pengajuan baru → semua
+akun aktif ber-izin `transaksi.setujui`; disetujui/ditolak → pengaju. `/get-stok`, `/get-harga-jual`,
+`pembelian.getHargaBeli` kini juga boleh dengan izin `*.ajukan`.
 
 ## 3. Endpoint AJAX internal (dipakai view Blade)
 
@@ -263,7 +285,8 @@ pencarian (`withQueryString`) dan nomor urut berlanjut antarhalaman.
 - **index** — penjualan ke customer (`customer_id` terisi). Cari berdasarkan nama customer, nama user, tanggal.
 - **indexBarangKeluar** — barang keluar dari kegiatan teknisi (`customer_id` null, `kegiatan` terisi).
 - **store** — `customer_id`, `barang_ids[]`, `jumlah[]`, `tanggal_penjualan`. Cek stok, simpan detail
-  dengan `harga_jual` barang, stok berkurang, `terjual` dan `populer` naik.
+  dengan `harga_jual` barang, stok berkurang, `terjual` dan `populer` naik. Sejak v1.13 isinya di
+  `Support/TransaksiGudang::catatPenjualan` (dipakai juga saat menyetujui pengajuan operator).
 - **destroy** — hanya pencatat atau superadmin. Stok dikembalikan.
 
 ### Pembelian (`PembelianController`)

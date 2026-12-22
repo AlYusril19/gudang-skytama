@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\StokTidakCukup;
+use App\Support\TransaksiGudang;
 use App\Support\HakAksesGudang;
 use App\Support\KondisiStok;
 use App\Http\Controllers\Concerns\RecordsOncePerLaporan;
@@ -31,6 +33,7 @@ class PenjualanController extends Controller
 
         // Pencarian dibungkus satu grup agar OR tidak membatalkan filter customer_id.
         $penjualan = Penjualan::with('customer', 'user', 'penjualanBarang.barang')
+                    ->with(['komentar' => fn ($k) => $k->latest()->latest('id')->with('user:id,name,photo')])
                     ->whereNotNull('customer_id')
                     ->when($search !== '', fn ($query) => $query->where(function ($q) use ($search) {
                         $q->whereHas('customer', fn ($c) => $c->where('nama', 'like', "%{$search}%"))
@@ -100,49 +103,21 @@ class PenjualanController extends Controller
         try {
             DB::beginTransaction();
 
-            $userId = auth()->user()->id;
-
-            // Simpan data penjualan utama
-            $penjualan = Penjualan::create([
-                'user_id' => $userId,
-                'customer_id' => $request->customer_id,
-                'tanggal_penjualan' => $request->tanggal_penjualan,
-            ]);
-            $totalHarga = 0;
-
-            // Simpan detail penjualan (barang yang dijual)
-            foreach ($request->barang_ids as $index => $barangId) {
-                $barang = Barang::lockForUpdate()->findOrFail($barangId);
-                $kondisi = KondisiStok::normalisasi($request->kondisi[$index] ?? null);
-                $kolom = KondisiStok::kolom($kondisi);
-                $hargaJual = KondisiStok::hargaJual($barang, $kondisi);
-                // Periksa apakah stok mencukupi
-                if ($barang->{$kolom} < $request->jumlah[$index]) {
-                    DB::rollBack();
-                    $jenisStok = $kondisi === KondisiStok::NORMAL ? 'Stok' : 'Stok ' . $kondisi;
-                    return redirect()->back()->withInput()->with('error', "{$jenisStok} barang {$barang->nama_barang} tidak mencukupi. Stok tersedia: {$barang->{$kolom}}, jumlah yang diminta: {$request->jumlah[$index]}");
-                }
-                
-                $penjualan->PenjualanBarang()->create([
-                    'penjualan_id' => $penjualan->id,
-                    'barang_id' => $barangId,
-                    'jumlah' => $request->jumlah[$index],
-                    'kondisi' => $kondisi,
-                    'harga_jual' => $hargaJual,
-                ]);
-
-                // Update stok barang
-                $barang->{$kolom} -= $request->jumlah[$index];
-                $barang->terjual += $request->jumlah[$index];
-                $barang->populer += 1;
-                $barang->save();
-                $totalHarga += $hargaJual * $request->jumlah[$index];
-            }
-            $penjualan->total_harga = $totalHarga;
-            $penjualan->save();
+            // v1.13: logika simpan dipindah ke TransaksiGudang (dipakai juga saat menyetujui pengajuan operator)
+            TransaksiGudang::catatPenjualan(
+                auth()->user()->id,
+                $request->customer_id,
+                $request->tanggal_penjualan,
+                $request->barang_ids,
+                $request->jumlah,
+                $request->kondisi ?? []
+            );
 
             DB::commit();
             return redirect()->route('penjualan.index')->with('success', 'Penjualan berhasil disimpan.');
+        } catch (StokTidakCukup $e) {
+            DB::rollBack();
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         } catch (\Exception $e) {
             DB::rollBack();
             return redirect()->back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
@@ -154,7 +129,10 @@ class PenjualanController extends Controller
      */
     public function show(string $id)
     {
-        //
+        // v1.14: detail + diskusi. Sebelumnya halaman kosong; tidak dipakai API.
+        $penjualan = Penjualan::with('customer', 'user', 'penjualanBarang.barang')->findOrFail($id);
+
+        return view('penjualan.show_penjualan', compact('penjualan'));
     }
 
     /**

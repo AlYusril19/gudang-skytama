@@ -71,11 +71,24 @@ Kolom "bawaan" = hasil migration = akses lama (`role:admin,superadmin` untuk pan
 | `order.lihat` | `katalog-order.index/show/bukti` (v1.9) | ✔** | | | | |
 | `order.kelola` | `katalog-order.konfirmasi/status/batal/update` (v1.9) | ✔** | | | | |
 | `katalog.atur` | `/admin/katalog-setting*` (v1.9) | ✔** | | | | |
+| `penjualan.ajukan` | `pengajuan.create/store/edit/update/batal` jenis penjualan, `/get-harga-jual`, `/get-stok/{id}` (v1.13) | | ✔*** | | | |
+| `pembelian.ajukan` | `pengajuan.*` jenis pembelian, `pembelian.getHargaBeli` (v1.13) | | ✔*** | | | |
+| `transaksi.setujui` | `pengajuan.index/show` semua, `pengajuan.setujui/tolak` (v1.13) | ✔*** | | | | |
 
 \* v1.8: diberikan ke admin oleh migration `2026_12_15_000002_add_izin_kondisi_stok` (keputusan owner), bukan lewat
 `BAWAAN` (yang tidak boleh diubah).
 
 \*\* v1.9: diberikan ke admin oleh migration `2026_12_17_000002_add_izin_katalog`.
+
+\*\*\* v1.13: migration `2026_12_21_000002_add_izin_pengajuan_transaksi`. Operator juga mendapat `dashboard.lihat`,
+`barang.lihat`, `pembelian.lihat`, `penjualan.lihat`, `barang_masuk.lihat`, `barang_keluar.lihat`, `customer.kelola`,
+`supplier.kelola`, `stok_kondisi.lihat`, `barang_hilang.lihat`, `order.lihat` (tanpa izin kelola transaksi, barang,
+user, setting). Migration hanya menambah; `down()` hanya menghapus tiga izin baru.
+
+**Operator & pengajuan (v1.13).** Operator tidak mencatat penjualan/pembelian langsung. Pengajuan disimpan di
+`pengajuan_transaksi`; stok baru berubah saat penyetuju (`transaksi.setujui`) menekan Setujui
+(`Support/Pengajuan::setujui` → `Support/TransaksiGudang`). Transaksi tercatat atas nama pengaju. Pengaju tidak bisa
+menyetujui pengajuannya sendiri, kecuali superadmin. Halaman awal operator = Dashboard (`dashboard.lihat`).
 
 **Mitra di katalog online (v1.9).** Role `mitra` tetap tidak bisa masuk panel. Mitra login di katalog lewat guard
 terpisah `katalog` (`Katalog\AkunMitraController@masuk`, email/No HP + password akun yang sama dengan portal mitra
@@ -107,7 +120,8 @@ Logo E-Gudang mengarah ke `HakAksesGudang::halamanAwal()` (cadangan: Profil), bu
 
 - **Akun → Pesan** (badge belum dibaca) dan **Akun → Notifikasi** (v1.10): semua user yang login web, tanpa izin.
   Ikon pesan + lonceng juga ada di navbar. Diskusi data tidak punya izin sendiri: ikut izin melihat datanya
-  (barang → `barang.lihat`, lihat `Support/Diskusi::JENIS`). Sengaja tidak ada izin baru, karena memberi izin ke role
+  (barang → `barang.lihat`, penjualan → `penjualan.lihat`, pembelian → `pembelian.lihat`, pengajuan → pengaju + pemegang
+  `transaksi.setujui`; lihat `Support/Diskusi::JENIS`). Sengaja tidak ada izin baru, karena memberi izin ke role
   tanpa akses web (mitra/magang) akan membuat role itu bisa login web.
 
 - **Akun → Panduan** (v1.11, `/panduan`): semua user yang login web, tanpa izin baru (alasan sama). Topik per role

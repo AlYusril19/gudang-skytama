@@ -41,6 +41,10 @@ class HakAksesGudang
             'penjualan.kelola' => 'Tambah, hapus penjualan (stok berkurang/kembali)',
             'barang_masuk.lihat' => 'Lihat Barang Masuk (dari kegiatan teknisi)',
             'barang_keluar.lihat' => 'Lihat Barang Keluar (dari kegiatan teknisi)',
+            // v1.13: pengajuan → stok baru berubah setelah disetujui
+            'penjualan.ajukan' => 'Ajukan penjualan (stok berkurang setelah disetujui admin)',
+            'pembelian.ajukan' => 'Ajukan pembelian (stok bertambah setelah disetujui admin)',
+            'transaksi.setujui' => 'Setujui / tolak pengajuan penjualan & pembelian',
         ],
         'Kondisi stok' => [
             'stok_kondisi.lihat' => 'Lihat stok rusak & second beserta riwayat mutasinya',
@@ -109,6 +113,8 @@ class HakAksesGudang
         'supplier.kelola' => 'supplier.index',
         'user.kelola' => 'users.index',
         'order.lihat' => 'katalog-order.index',
+        'penjualan.ajukan' => 'pengajuan.index',
+        'pembelian.ajukan' => 'pengajuan.index',
         'beranda.staff' => 'operator.index',
     ];
 

@@ -131,6 +131,15 @@ class PesanPribadi
         ];
     }
 
+    /** Pola tautan panel relatif yang dijadikan link (dari "Lanjut privat" di diskusi, v1.14). */
+    public const POLA_TAUTAN = '~(^|\s)(/(?:admin|komentar)/[A-Za-z0-9/_\-]+(?:#[A-Za-z0-9_\-]+)?)~';
+
+    /** Isi aman untuk HTML: di-escape dulu, lalu hanya tautan panel relatif yang jadi <a>. */
+    public static function isiHtml(string $isi): string
+    {
+        return preg_replace(self::POLA_TAUTAN, '$1<a href="$2">$2</a>', e($isi));
+    }
+
     public static function cuplikan(?Pesan $m, int $userId): string
     {
         if (! $m) {

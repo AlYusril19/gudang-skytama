@@ -90,13 +90,17 @@ Daftar endpoint per pemakai: [docs/CODE_MAP.md §4](docs/CODE_MAP.md#4-endpoint-
   (`Katalog::dipesan()`); konfirmasi admin → penjualan biasa lewat `Katalog::catatPenjualan()`.
   Throttle publik pakai limiter bernama (`throttle:katalog-*`), bukan `throttle:x,y`.
 - **Diskusi & pesan (v1.10):** komentar pada data lewat `Support/Diskusi` (hak akses = izin melihat datanya,
-  daftar di `Diskusi::JENIS`; tambah jenis baru di sana, bukan izin baru). Pesan pribadi `Support/PesanPribadi`,
+  daftar di `Diskusi::JENIS`; tambah jenis baru di sana + relasi `komentar()` di model, bukan izin baru; kini barang,
+  penjualan, pembelian, pengajuan). Pesan pribadi `Support/PesanPribadi`,
   isi cast `encrypted` → APP_KEY jangan diganti. Notifikasi panel = tabel `notifications` (channel database).
 - **Panduan (v1.11):** isi halaman `/panduan` di `config/panduan.php`. Fitur/menu baru → tambah topiknya; siapa yang
   melihat ditentukan `izin`/`izin_semua`/`untuk` (dihitung `Support/Panduan` dari izin yang berlaku), bukan daftar role tetap.
 - **Sesi web (v1.12):** logout otomatis saat diam = `public/js/sesi-diam.js` + middleware `SesiDiam` (grup `web`).
   Polling/AJAX berkala yang bukan aksi user → beri header `X-Sesi-Latar: 1`, supaya tidak memperpanjang sesi.
   Layout panel baru wajib memuat `<meta name="csrf-token">` dan skrip `sesi-diam.js` seperti `app_sneat`.
+- **Pengajuan operator (v1.13):** operator mengajukan penjualan/pembelian (`Support/Pengajuan`, tabel `pengajuan_transaksi`);
+  stok berubah hanya saat disetujui. Pencatatan panel penjualan/pembelian lewat `Support/TransaksiGudang` (dipakai
+  `store` admin dan persetujuan) — ubah logika simpan di sana, bukan di controller.
 - **Penamaan:** bahasa Indonesia untuk method/variabel baru (`kunciBarang`, `halamanAwal`), komentar
   singkat menjelaskan *mengapa*.
 

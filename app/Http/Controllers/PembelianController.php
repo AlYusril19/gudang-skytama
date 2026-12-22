@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\TransaksiGudang;
 use App\Support\HakAksesGudang;
 use App\Support\KondisiStok;
 use App\Http\Controllers\Concerns\RecordsOncePerLaporan;
@@ -30,7 +31,7 @@ class PembelianController extends Controller
 
         // Pencarian dibungkus satu grup agar OR tidak membatalkan filter kegiatan.
         // 'user' ikut di-eager load karena view menampilkannya per baris.
-        $pembelians = Pembelian::with('supplier', 'user', 'pembelianBarang.barang')
+        $pembelians = Pembelian::with('supplier', 'user', 'pembelianBarang.barang')->with(['komentar' => fn ($k) => $k->latest()->latest('id')->with('user:id,name,photo')])
                     ->whereNull('kegiatan')
                     ->when($search !== '', fn ($query) => $query->where(function ($q) use ($search) {
                         $q->whereHas('supplier', fn ($sup) => $sup->where('nama', 'like', "%{$search}%"))
@@ -98,13 +99,15 @@ class PembelianController extends Controller
         try {
             DB::beginTransaction();
 
-            // Simpan data pembelian utama
-            $pembelian = Pembelian::create([
-                'user_id' => auth()->user()->id,
-                'supplier_id' => $request->supplier_id,
-                'tanggal_pembelian' => $request->tanggal_pembelian,
-            ]);
-            $this->simpanDetailPembelian($pembelian, $request);
+            // v1.13: logika simpan dipindah ke TransaksiGudang (dipakai juga saat menyetujui pengajuan operator)
+            TransaksiGudang::catatPembelian(
+                auth()->user()->id,
+                $request->supplier_id,
+                $request->tanggal_pembelian,
+                $request->barang_ids,
+                $request->jumlah,
+                $request->harga_beli
+            );
 
             DB::commit();
             return redirect()->route('pembelian.index')->with('success', 'Pembelian berhasil disimpan.');
@@ -119,7 +122,10 @@ class PembelianController extends Controller
      */
     public function show(string $id)
     {
-        //
+        // v1.14: detail + diskusi. Sebelumnya halaman kosong; tidak dipakai API.
+        $pembelian = Pembelian::with('supplier', 'user', 'pembelianBarang.barang')->findOrFail($id);
+
+        return view('pembelian.show_pembelian', compact('pembelian'));
     }
 
     /**
@@ -381,32 +387,7 @@ class PembelianController extends Controller
      */
     private function simpanDetailPembelian(Pembelian $pembelian, Request $request): void
     {
-        $totalHarga = 0;
-
-        foreach ($request->barang_ids as $index => $barangId) {
-            $barang = Barang::lockForUpdate()->findOrFail($barangId);
-            $hargaBeliBaru = $request->harga_beli[$index];
-            $jumlah = $request->jumlah[$index];
-
-            // Pertahankan persentase margin lama terhadap harga beli baru
-            $persenHargaJualLama = (($barang->harga_jual - $barang->harga_beli) / $barang->harga_beli) + 1;
-
-            $pembelian->pembelianBarang()->create([
-                'barang_id' => $barangId,
-                'jumlah' => $jumlah,
-                'harga_beli' => $hargaBeliBaru,
-            ]);
-
-            $barang->harga_jual = $hargaBeliBaru * $persenHargaJualLama;
-            $barang->harga_beli = $hargaBeliBaru;
-            $barang->stok += $jumlah;
-            $barang->save();
-
-            $totalHarga += $hargaBeliBaru * $jumlah;
-        }
-
-        $pembelian->total_harga = $totalHarga;
-        $pembelian->save();
+        TransaksiGudang::simpanDetailPembelian($pembelian, $request->barang_ids, $request->jumlah, $request->harga_beli);
     }
 
     /**

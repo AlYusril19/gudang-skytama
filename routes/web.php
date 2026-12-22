@@ -8,6 +8,7 @@ use App\Http\Controllers\HakAksesController;
 use App\Http\Controllers\KategoriController;
 use App\Http\Controllers\OperatorBerandaController;
 use App\Http\Controllers\PembelianController;
+use App\Http\Controllers\PengajuanTransaksiController;
 use App\Http\Controllers\PenjualanController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\SettingController;
@@ -65,13 +66,32 @@ Route::group(['middleware' => ['auth', 'akun.web']], function () {
     Route::resource('/admin/pembelian', PembelianController::class)->except(['index', 'show'])->middleware('izin:pembelian.kelola');
     Route::resource('/admin/pembelian', PembelianController::class)->only(['index', 'show'])->middleware('izin:pembelian.lihat');
     Route::get('/admin/barang-masuk', [PembelianController::class, 'indexBarangMasuk'])->name('pembelian.indexBarangMasuk')->middleware('izin:barang_masuk.lihat');
-    Route::get('/pembelian/getHargaBeli', [PembelianController::class, 'getHargaBeli'])->name('pembelian.getHargaBeli')->middleware('izin:pembelian.kelola');
+    Route::get('/pembelian/getHargaBeli', [PembelianController::class, 'getHargaBeli'])->name('pembelian.getHargaBeli')->middleware('izin:pembelian.kelola,pembelian.ajukan');
 
     Route::resource('/admin/penjualan', PenjualanController::class)->except(['index', 'show'])->middleware('izin:penjualan.kelola');
     Route::resource('/admin/penjualan', PenjualanController::class)->only(['index', 'show'])->middleware('izin:penjualan.lihat');
     Route::get('/admin/barang-keluar', [PenjualanController::class, 'indexBarangKeluar'])->name('penjualan.indexBarangKeluar')->middleware('izin:barang_keluar.lihat');
-    Route::post('/get-harga-jual', [PenjualanController::class, 'getHargaJual'])->middleware('izin:penjualan.kelola');
-    Route::get('/get-stok/{id}', [PenjualanController::class, 'getStok'])->middleware('izin:penjualan.kelola');
+    Route::post('/get-harga-jual', [PenjualanController::class, 'getHargaJual'])->middleware('izin:penjualan.kelola,penjualan.ajukan');
+    Route::get('/get-stok/{id}', [PenjualanController::class, 'getStok'])->middleware('izin:penjualan.kelola,penjualan.ajukan');
+
+    // v1.13: pengajuan penjualan/pembelian operator → disetujui admin (izin per jenis dicek di controller)
+    Route::prefix('/admin/pengajuan')->name('pengajuan.')->controller(PengajuanTransaksiController::class)->group(function () {
+        Route::middleware('izin:penjualan.ajukan,pembelian.ajukan,transaksi.setujui')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{pengajuan}', 'show')->name('show')->whereNumber('pengajuan');
+        });
+        Route::middleware('izin:penjualan.ajukan,pembelian.ajukan')->group(function () {
+            Route::get('/{jenis}/baru', 'create')->name('create')->whereIn('jenis', ['penjualan', 'pembelian']);
+            Route::post('/{jenis}', 'store')->name('store')->whereIn('jenis', ['penjualan', 'pembelian']);
+            Route::get('/{pengajuan}/ubah', 'edit')->name('edit')->whereNumber('pengajuan');
+            Route::put('/{pengajuan}', 'update')->name('update')->whereNumber('pengajuan');
+            Route::post('/{pengajuan}/batal', 'batal')->name('batal')->whereNumber('pengajuan');
+        });
+        Route::middleware('izin:transaksi.setujui')->group(function () {
+            Route::post('/{pengajuan}/setujui', 'setujui')->name('setujui')->whereNumber('pengajuan');
+            Route::post('/{pengajuan}/tolak', 'tolak')->name('tolak')->whereNumber('pengajuan');
+        });
+    });
 
     // v1.8: stok rusak & second, barang hilang (panel gudang saja)
     Route::post('/admin/stok-kondisi', [\App\Http\Controllers\StokKondisiController::class, 'store'])->name('stok-kondisi.store')->middleware('izin:stok_kondisi.kelola');

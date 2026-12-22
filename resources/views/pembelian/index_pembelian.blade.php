@@ -3,76 +3,113 @@
 @section('content')
     @include('pembelian.navbar_index_pembelian')
     <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            @if (auth()->user()->can('pembelian.kelola'))
-            <a href="{{ route('pembelian.create') }}" class="btn btn-primary mb-0">Add Pembelian</a>
+        {{-- v1.14: header — judul + jumlah di kiri; filter pencarian aktif + tombol utama rata kanan.
+             Pencarian diketik di kolom cari navbar (form lama tersembunyi dihapus: ikut jadi elemen flex dan menggeser tombol). --}}
+        <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-3 border-bottom">
+            <div class="me-auto">
+                <h5 class="mb-0">Daftar Pembelian</h5>
+                <small class="text-muted">{{ number_format($pembelians->total(), 0, ',', '.') }} transaksi</small>
+            </div>
+            @if (request('search'))
+                <a href="{{ route('pembelian.index') }}" class="chip-filter" title="Hapus pencarian">
+                    <i class="bx bx-search"></i> “{{ \Illuminate\Support\Str::limit(request('search'), 30) }}” <i class="bx bx-x"></i>
+                </a>
             @endif
-            {{-- <div class=" align-items-center"> --}}
-                <form action="{{ route('pembelian.index') }}" method="GET" class="d-flex me-2">
-                    <input type="hidden" name="search" class="form-control me-2" placeholder="Cari Supplier / Kegiatan" value="{{ request('search') }}">
-                    {{-- <button type="submit" class="btn btn-primary">Cari</button> --}}
-                </form>
-            {{-- </div> --}}
+            @if (auth()->user()->can('pembelian.kelola'))
+            <a href="{{ route('pembelian.create') }}" class="btn btn-primary"><i class="bx bx-plus me-1"></i> Tambah Pembelian</a>
+            @elseif (auth()->user()->can('pembelian.ajukan'))
+            {{-- v1.13: operator mengajukan; stok berubah setelah disetujui admin --}}
+            <a href="{{ route('pengajuan.create', 'pembelian') }}" class="btn btn-primary"><i class="bx bx-send me-1"></i> Ajukan Pembelian</a>
+            @endif
         </div>
-        <div class="text-nowrap table-responsive">
-            <table class="table table-striped table-sm">
-                <caption class="ms-4">
-                    Data Barang Masuk
-                </caption>
+        {{-- v1.14: tabel gaya Sneat — Aksi = [diskusi (popup)] [detail] [menu] dalam satu rangkaian --}}
+        @php($bolehKelola = auth()->user()->can('pembelian.kelola'))
+        <div class="table-responsive text-nowrap">
+            <table class="table table-hover tabel-transaksi">
                 <thead>
-                    <tr align="center">
-                        <th>No</th>
-                        <th>Tanggal Pembelian</th>
-                        <th>Supp | Usr</th>
-                        <th>Barang</th>
-                        <th>Jumlah</th>
-                        <th>Total Harga</th>
-                        <th>Aksi</th>
+                    <tr>
+                        <th>No.</th>
+                        <th>Supplier</th>
+                        <th class="d-none d-sm-table-cell">Tanggal</th>
+                        <th class="d-none d-md-table-cell">Barang</th>
+                        <th class="text-end">Total</th>
+                        <th class="text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="table-border-bottom-0">
-                    @foreach ($pembelians as $p)
+                    @forelse ($pembelians as $p)
+                        @php($detail = route('pembelian.show', $p->id))
+                        @php($items = $p->pembelianBarang)
                         <tr>
-                            <td align="center"><i class="fab fa-angular fa-lg text-danger"></i> <strong>{{ $pembelians->firstItem() + $loop->index }}</strong></td>
-                            <td align="center">{{ $p->tanggal_pembelian }}</td>
-                            <td>{{ $p->supplier->nama ?? '-' }} | {{ $p->user->name ?? '-' }}</td>
+                            <td><a href="{{ $detail }}" class="fw-semibold">#{{ $p->id }}</a><small class="d-block d-sm-none text-muted">{{ \Illuminate\Support\Carbon::parse($p->tanggal_pembelian)->translatedFormat('d M') }}</small></td>
                             <td>
-                                @foreach ($p->pembelianBarang as $barang)
-                                    {{ $barang->barang->nama_barang }} ({{ $barang->jumlah }} pcs)<br>
-                                @endforeach
-                            </td>
-                            <td align="right">
-                                @foreach ($p->pembelianBarang as $barang)
-                                    {{ formatRupiah($barang->harga_beli * $barang->jumlah) }}<br>
-                                @endforeach
-                            </td>
-                            <td align="right">{{ formatRupiah($p->total_harga) }}</td>
-                            <td align="center">
-                                <div class="dropdown">
-                                    <button type="button" class="btn p-0 dropdown-toggle hide-arrow" data-bs-toggle="dropdown">
-                                        <i class="bx bx-dots-vertical-rounded"></i>
-                                    </button>
-                                    <div class="dropdown-menu">
-                                        @if (auth()->user()->can('pembelian.kelola'))
-                                        <a class="dropdown-item" href="{{ route('pembelian.edit', $p->id) }}"><i class="bx bx-edit-alt me-2"></i> Edit</a>
-                                        @endif
-                                        @if (auth()->user()->can('pembelian.kelola'))
-                                        <form action="{{ route('pembelian.destroy', $p->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus data ini?');">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="dropdown-item"><i class="bx bx-trash me-1"></i> Delete</button>
-                                        </form>
-                                        @endif
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="avatar avatar-sm flex-shrink-0">
+                                        <span class="avatar-initial rounded-circle bg-label-{{ ['primary','success','info','warning','danger'][($p->supplier_id ?? 0) % 5] }}">{{ mb_strtoupper(mb_substr(trim($p->supplier->nama ?? '?'), 0, 1)) }}</span>
+                                    </div>
+                                    <div class="d-flex flex-column">
+                                        <span class="fw-semibold text-body">{{ $p->supplier->nama ?? '-' }}</span>
+                                        <small class="text-muted">oleh {{ $p->user->name ?? '-' }}</small>
                                     </div>
                                 </div>
                             </td>
+                            <td class="d-none d-sm-table-cell">{{ \Illuminate\Support\Carbon::parse($p->tanggal_pembelian)->translatedFormat('d M Y') }}</td>
+                            <td class="d-none d-md-table-cell">
+                                @if ($items->isNotEmpty())
+                                    @php($pertama = $items->first())
+                                    <span class="d-inline-block text-truncate align-middle nama-barang">{{ $pertama->barang->nama_barang ?? 'Barang #' . $pertama->barang_id }}</span>
+                                    <span class="text-muted small">× {{ $pertama->jumlah }}</span>
+                                    @if ($items->count() > 1)
+                                        <span class="badge-lainnya ms-1" data-bs-toggle="tooltip"
+                                              title="{{ $items->skip(1)->map(fn ($b) => ($b->barang->nama_barang ?? 'Barang #' . $b->barang_id) . ' ×' . $b->jumlah)->implode(', ') }}">+{{ $items->count() - 1 }} lainnya</span>
+                                    @endif
+                                @else
+                                    <span class="text-muted">—</span>
+                                @endif
+                            </td>
+                            <td class="text-end fw-semibold">{{ formatRupiah($p->total_harga) }}</td>
+                            <td class="text-center">
+                              <div class="aksi-grup">
+                                @include('komentar._tombol', ['jenis' => 'pembelian', 'subjek' => $p, 'komentar' => $p->komentar, 'detail' => $detail])
+                                <a href="{{ $detail }}" class="aksi-btn aksi-detail" data-bs-toggle="tooltip" title="Lihat detail" aria-label="Detail pembelian #{{ $p->id }}"><i class="bx bx-show"></i></a>
+                                @if ($bolehKelola)
+                                <div class="dropdown">
+                                    <button type="button" class="aksi-btn dropdown-toggle hide-arrow" data-bs-toggle="dropdown" aria-label="Aksi lain #{{ $p->id }}">
+                                        <i class="bx bx-dots-vertical-rounded"></i>
+                                    </button>
+                                    <div class="dropdown-menu dropdown-menu-end">
+                                        <a class="dropdown-item" href="{{ route('pembelian.edit', $p->id) }}"><i class="bx bx-edit-alt me-2"></i> Ubah</a>
+                                        <div class="dropdown-divider"></div>
+                                        <form action="{{ route('pembelian.destroy', $p->id) }}" method="POST" onsubmit="return confirm('Hapus pembelian #{{ $p->id }}? Data yang dihapus tidak bisa dikembalikan.');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="dropdown-item text-danger"><i class="bx bx-trash me-2"></i> Hapus</button>
+                                        </form>
+                                    </div>
+                                </div>
+                                @endif
+                              </div>
+                            </td>
                         </tr>
-                    @endforeach
+                    @empty
+                        <tr>
+                            <td colspan="6" class="text-center py-5">
+                                @if (request('search'))
+                                    <div class="mb-1">Tidak ada pembelian untuk pencarian <b>“{{ request('search') }}”</b>.</div>
+                                    <a href="{{ route('pembelian.index') }}">Hapus pencarian</a>
+                                @else
+                                    <div class="text-muted">Belum ada pembelian. Data yang dicatat akan tampil di sini.</div>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforelse
                 </tbody>
             </table>
         </div>
-        <div class="d-flex justify-content-center mt-3">
+        <div class="card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <small class="text-muted">Menampilkan {{ $pembelians->firstItem() ?? 0 }}–{{ $pembelians->lastItem() ?? 0 }} dari {{ $pembelians->total() }} pembelian</small>
             {{ $pembelians->links() }}
         </div>
     </div>
+    @include('komentar._modal')
 @endsection

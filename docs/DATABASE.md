@@ -227,6 +227,24 @@ Nilai aset gudang yang dikunci per bulan. Migrasi `2026_12_16_000001_create_aset
 | total_hilang / jumlah_hilang | `Σ jumlah × harga_beli` mutasi `hilang` pada periode |
 | dicatat_pada | waktu kunci; lebih dari tanggal 1 = server/scheduler mati saat pergantian bulan, angka stok = saat itu |
 
+### `pengajuan_transaksi` (v1.13)
+Pengajuan penjualan/pembelian operator. Migrasi `2026_12_21_000001_create_pengajuan_transaksi_table`. Sengaja terpisah
+dari `penjualan`/`pembelian` supaya API, dashboard, dan aset tidak melihat transaksi yang belum disetujui.
+
+| Kolom | Keterangan |
+|---|---|
+| jenis | `penjualan` / `pembelian` |
+| user_id | FK `users` (pengaju), `ON DELETE CASCADE` |
+| status | `menunggu` (default) / `disetujui` / `ditolak` / `dibatalkan` |
+| data | JSON: `customer_id` atau `supplier_id`, `tanggal`, `barang[]` (`barang_id`, `jumlah`, + `kondisi` atau `harga_beli`) |
+| total | decimal(15,0): perkiraan saat diajukan; diganti total sebenarnya saat disetujui |
+| catatan, alasan_tolak | text, null |
+| diproses_oleh | FK `users`, null, `SET NULL` (penyetuju/penolak) |
+| diproses_pada | timestamp, null |
+| transaksi_id | id `penjualan`/`pembelian` hasil persetujuan (tanpa FK) |
+
+Index (`status`, `jenis`), (`user_id`, `status`).
+
 ### `katalog_ongkir_zona` (v1.9)
 Zona ongkir katalog. Migrasi `2026_12_17_000001_create_katalog_tables`. `nama` (unik), `tarif` (kurir),
 `estimasi`, `kirim_mandiri` (bool), `tarif_mandiri`, `aktif` (bool).
@@ -325,7 +343,7 @@ Index (`percakapan_id`, `id`), (`percakapan_id`, `pengirim_id`, `dibaca_at`). Li
 [CHANGES_v1.10.md](CHANGES_v1.10.md).
 
 ### `komentar` (v1.10)
-Diskusi pada data. `komentar_type` = alias morphMap (`barang`), `komentar_id` = id data; `user_id` penulis; `isi` text
+Diskusi pada data. `komentar_type` = alias morphMap (`barang`, `penjualan`, `pembelian`, `pengajuan` — v1.14), `komentar_id` = id data; `user_id` penulis; `isi` text
 (tidak dienkripsi); `deleted_at` (soft delete). Index (`komentar_type`, `komentar_id`, `created_at`).
 
 ### `komentar_mention` (v1.10)
@@ -372,13 +390,14 @@ Migrasi `2026_12_13_000001_add_performance_indexes` (hanya menambah index):
 | `AsetBulanan` | aset_bulanan | — (v1.8.1) |
 | `KatalogOrder` | katalog_order | barang (hasMany KatalogOrderBarang), user, customer, penjualan, zona, pemroses (v1.9) |
 | `KatalogOrderBarang` | katalog_order_barang | order, barang (v1.9) |
+| `PengajuanTransaksi` | pengajuan_transaksi | user (pengaju), pemroses; cast `data` array (v1.13) |
 | `KatalogOngkirZona` | katalog_ongkir_zona | scope `aktif()` (v1.9) |
 | `KatalogDiskonMitra` | katalog_diskon_mitra | user (v1.9) |
 | `Absensi` | absensi | `user()` belongsTo, `logs()` hasMany |
 | `AbsensiLog` | absensi_logs | `absensi()` belongsTo |
 | `PesanPercakapan` | pesan_percakapan | `userSatu()`, `userDua()`, `pesan()`; scope `milik($userId)` (v1.10) |
 | `Pesan` | pesan | `percakapan()`, `pengirim()`; `isi` cast `encrypted` (v1.10) |
-| `Komentar` | komentar | `subjek()` morphTo, `user()`, `mention()` belongsToMany (v1.10). `Barang::komentar()` morphMany |
+| `Komentar` | komentar | `subjek()` morphTo, `user()`, `mention()` belongsToMany (v1.10). `Barang::komentar()` morphMany; v1.14 juga `Penjualan`, `Pembelian`, `PengajuanTransaksi` (+ `labelDiskusi()`) |
 
 ## 5. Seeder
 

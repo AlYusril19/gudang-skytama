@@ -53,6 +53,52 @@ Detail lengkap: [docs/CHANGES_v1.7.md](docs/CHANGES_v1.7.md). Endpoint lama tida
 - Login web: akun arsip ditolak; role tanpa izin tidak lagi tetap login setelah ditolak (S9); session lama yang tidak berhak dikeluarkan; session id diperbarui saat login
 - Perintah `token:prune-idle` (terjadwal harian) menghapus token yang tidak dipakai > 60 hari
 
+## [1.14.0] - [2026-12-21]
+
+### Added
+- Diskusi + tag **@user** kini juga di **Penjualan**, **Pembelian**, dan **Pengajuan** (sebelumnya hanya barang).
+  Hak akses tetap = izin melihat datanya (`penjualan.lihat` / `pembelian.lihat`; pengajuan hanya pengaju + penyetuju)
+- Halaman detail `penjualan.show` dan `pembelian.show` (sebelumnya kosong): data transaksi + kartu Diskusi; menu
+  *Detail & diskusi* dan badge jumlah komentar di daftar Penjualan/Pembelian
+- Tombol **Tag cepat** di form komentar: pembuat data dan admin/superadmin yang boleh melihat data itu, tanpa mengetik @
+- Saklar **Privat** di form diskusi: isi tidak masuk diskusi, tetapi dikirim sebagai pesan pribadi (terenkripsi)
+  ke user yang di-tag, diawali perihal + tautan ke datanya. Tautan panel di halaman Pesan bisa diklik
+- Tabel Penjualan, Pembelian, dan Pengajuan mengikuti gaya Sneat: avatar + nama customer/supplier, pencatat di bawahnya,
+  barang pertama + "+N lainnya" (tooltip), kolom **Aksi** satu rangkaian tombol ikon 32px: **diskusi** (popup; berwarna +
+  badge jumlah bila ada komentar, tooltip komentar terbaru), **detail**, dan menu titik tiga (ubah/hapus, hapus merah di bawah).
+  Di HP tombol detail disembunyikan (No. transaksi sudah tautan). Header dengan jumlah transaksi,
+  chip filter pencarian yang bisa dihapus, dan tombol utama rata kanan, keterangan "Menampilkan x–y dari z", pesan kosong
+  yang membedakan "belum ada data" dan "pencarian tidak ditemukan", kolom sekunder disembunyikan di layar kecil
+- **Popup diskusi** di Daftar Penjualan, Pembelian, Pengajuan, dan Barang: baca, tulis, tag, dan hapus komentar tanpa
+  pindah halaman (`komentar.show`/`store`/`destroy` menjawab JSON bila diminta). Saklar **Privat** tetap mengarahkan ke
+  Pesan pribadi dengan perihal + tautan data.
+- Kartu Diskusi dirapikan: jumlah komentar di judul, keadaan kosong, menu titik tiga untuk hapus komentar sendiri,
+  kotak tulis satu bingkai dengan Tag cepat (pembuat = hijau) dan saklar Privat
+
+### Changed
+- `Support/Diskusi::JENIS` mendukung `kolom` null (label dari `labelDiskusi()` model) dan `akses` per baris data
+- API tidak berubah (relasi `komentar` tidak pernah di-load di API)
+
+## [1.13.0] - [2026-12-21]
+
+### Added
+- Role **operator** bekerja seperti admin, tetapi penjualan & pembelian lewat **pengajuan**: stok baru berubah setelah
+  disetujui admin. Menu *Pengajuan Saya* (operator) / *Persetujuan Transaksi* (admin) di `/admin/pengajuan` dengan
+  badge jumlah menunggu; tab Menunggu/Disetujui/Ditolak/Dibatalkan
+- Operator memakai form penjualan/pembelian yang sama, bisa mengubah/membatalkan selama menunggu. Stok penjualan dicek
+  saat diajukan dan dicek ulang saat disetujui
+- Admin menyetujui (transaksi dicatat atas nama operator, nama penyetuju disimpan) atau menolak dengan alasan wajib.
+  Pengaju tidak bisa menyetujui pengajuannya sendiri (kecuali superadmin). Notifikasi lonceng ke penyetuju dan pengaju
+- Izin baru `penjualan.ajukan`, `pembelian.ajukan` (bawaan operator), `transaksi.setujui` (bawaan admin). Operator juga
+  diberi izin lihat dashboard, barang, transaksi, barang masuk/keluar, stok kondisi, barang hilang, order katalog,
+  dan kelola customer/supplier (migration `2026_12_21_000002`; tetap bisa diubah di Hak Akses)
+- Tabel `pengajuan_transaksi` (terpisah dari `penjualan`/`pembelian`, jadi API teknisi/billing, dashboard, dan aset
+  tidak melihat transaksi yang belum disetujui)
+
+### Changed
+- Logika simpan `PenjualanController@store` dan detail pembelian dipindah ke `Support/TransaksiGudang` tanpa mengubah
+  perilaku (pesan & hasil sama), supaya persetujuan memakai kode yang sama dengan input admin
+
 ## [1.12.0] - [2026-12-20]
 
 ### Added

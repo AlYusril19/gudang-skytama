@@ -77,7 +77,7 @@
                                 </ul>
                                 {{ $barang->nama_barang }}
                                 @if ($barang->komentar_count)
-                                    <a href="{{ route('komentar.show', ['barang', $barang->id]) }}" class="badge bg-label-info ms-1" title="{{ $barang->komentar_count }} komentar diskusi"><i class="bx bx-message-rounded-dots"></i> {{ $barang->komentar_count }}</a>
+                                    <a href="{{ route('komentar.show', ['barang', $barang->id]) }}" data-diskusi-url="{{ route('komentar.show', ['barang', $barang->id]) }}" data-diskusi-label="Barang {{ $barang->nama_barang }}" data-diskusi-detail="{{ route('barang.show', $barang->id) }}" class="badge bg-label-info ms-1" title="{{ $barang->komentar_count }} komentar diskusi"><i class="bx bx-message-rounded-dots"></i> {{ $barang->komentar_count }}</a>
                                 @endif
                             </td>
                             <td align="right">{{ formatRupiah($barang->harga_beli) }}</td>
@@ -120,7 +120,7 @@
                                     </button>
                                     <div class="dropdown-menu">
                                         <a class="dropdown-item" href="{{ route('barang.show', $barang->id) }}"><i class="bx bx-show-alt me-2"></i> Show</a>
-                                        <a class="dropdown-item" href="{{ route('komentar.show', ['barang', $barang->id]) }}"><i class="bx bx-message-rounded-dots me-2"></i> Diskusi</a>
+                                        <a class="dropdown-item" href="{{ route('komentar.show', ['barang', $barang->id]) }}" data-diskusi-url="{{ route('komentar.show', ['barang', $barang->id]) }}" data-diskusi-label="Barang {{ $barang->nama_barang }}" data-diskusi-detail="{{ route('barang.show', $barang->id) }}"><i class="bx bx-message-rounded-dots me-2"></i> Diskusi</a>
                                         @if (auth()->user()->can('barang.kelola'))
                                         <a class="dropdown-item" href="{{ route('barang.edit', $barang->id) }}"><i class="bx bx-edit-alt me-2"></i> Edit</a>
                                         @endif
@@ -249,4 +249,5 @@
             imageModal.show();
         }
     </script>
+    @include('komentar._modal')
 @endsection

@@ -31,4 +31,15 @@ class Penjualan extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    /** Diskusi panel (v1.14). Tidak pernah di-load di API, jadi JSON penjualan tidak berubah. */
+    public function komentar()
+    {
+        return $this->morphMany(Komentar::class, 'komentar');
+    }
+
+    public function labelDiskusi(): string
+    {
+        return 'Penjualan #' . $this->id . ' · ' . ($this->customer->nama ?? 'tanpa customer') . ' · ' . $this->tanggal_penjualan;
+    }
 }

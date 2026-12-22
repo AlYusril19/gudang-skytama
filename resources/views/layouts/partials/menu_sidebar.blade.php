@@ -8,7 +8,8 @@
     $bisa = fn (string ...$izin) => collect($izin)->contains(fn ($k) => $u->can($k));
 
     $adaGudang = $bisa('barang.lihat', 'kategori.kelola', 'stok_kondisi.lihat', 'barang_hilang.lihat');
-    $adaTransaksi = $bisa('pembelian.lihat', 'penjualan.lihat', 'barang_masuk.lihat', 'barang_keluar.lihat', 'order.lihat', 'katalog.atur');
+    $adaPengajuan = $bisa('penjualan.ajukan', 'pembelian.ajukan', 'transaksi.setujui'); // v1.13
+    $adaTransaksi = $adaPengajuan || $bisa('pembelian.lihat', 'penjualan.lihat', 'barang_masuk.lihat', 'barang_keluar.lihat', 'order.lihat', 'katalog.atur');
     $adaMaster = $bisa('customer.kelola', 'supplier.kelola');
     $bisaSettingBot = $u->can('setting.bot') && $u->can('setting.kelola');
     $adaSistem = $bisa('user.kelola', 'server.kesehatan') || $bisaSettingBot || $u->role === 'superadmin';
@@ -119,6 +120,17 @@
       </li>
       @endcan
     </ul>
+  </li>
+  @endif
+  {{-- v1.13: pengajuan operator; penyetuju melihat semua, pengaju melihat miliknya --}}
+  @if ($adaPengajuan)
+  @php($pengajuanMenunggu = \App\Support\Pengajuan::jumlahMenunggu($u))
+  <li class="menu-item {{ \Route::is('pengajuan.*') ? 'active' : '' }}">
+    <a href="{{ route('pengajuan.index') }}" class="menu-link">
+      <i class="menu-icon tf-icons bx bx-check-shield"></i>
+      <div>{{ $u->can('transaksi.setujui') ? 'Persetujuan Transaksi' : 'Pengajuan Saya' }}</div>
+      @if ($pengajuanMenunggu)<span class="badge rounded-pill bg-warning ms-auto">{{ $pengajuanMenunggu }}</span>@endif
+    </a>
   </li>
   @endif
   {{-- v1.9: katalog online B2B --}}

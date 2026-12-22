@@ -63,7 +63,7 @@
             @php($milikSaya = $m->pengirim_id === $saya->id)
             <div class="d-flex mb-2 {{ $milikSaya ? 'justify-content-end' : '' }}" data-id="{{ $m->id }}">
               <div class="gelembung {{ $milikSaya ? 'gelembung-saya' : 'gelembung-lawan' }}">
-                <div class="gelembung-teks">{{ $m->isi }}</div>
+                <div class="gelembung-teks">{!! \App\Support\PesanPribadi::isiHtml($m->isi) !!}</div>
                 <div class="gelembung-waktu">{{ $m->created_at->format('d/m H:i') }}@if ($milikSaya) <i class="bx {{ $m->dibaca_at ? 'bx-check-double' : 'bx-check' }}" data-centang></i>@endif</div>
               </div>
             </div>
@@ -123,6 +123,18 @@
       var semua = isi.querySelectorAll('[data-id]');
       return semua.length ? parseInt(semua[semua.length - 1].getAttribute('data-id'), 10) : 0;
     }
+    // Teks lewat textNode (tidak pernah dirender sebagai HTML); hanya tautan panel relatif yang jadi <a>.
+    function isiTeks(el, teks) {
+      var pola = /(^|\s)(\/(?:admin|komentar)\/[A-Za-z0-9\/_\-]+(?:#[A-Za-z0-9_\-]+)?)/g, m, akhirPos = 0;
+      while ((m = pola.exec(teks)) !== null) {
+        var mulai = m.index + m[1].length;
+        el.appendChild(document.createTextNode(teks.slice(akhirPos, mulai)));
+        var a = document.createElement('a'); a.href = m[2]; a.textContent = m[2];
+        el.appendChild(a);
+        akhirPos = mulai + m[2].length;
+      }
+      el.appendChild(document.createTextNode(teks.slice(akhirPos)));
+    }
     function tambah(m) {
       if (isi.querySelector('[data-id="' + m.id + '"]')) return;
       var kosong = isi.querySelector('[data-kosong]');
@@ -134,7 +146,7 @@
       g.className = 'gelembung ' + (m.saya ? 'gelembung-saya' : 'gelembung-lawan');
       var t = document.createElement('div');
       t.className = 'gelembung-teks';
-      t.textContent = m.isi; // textContent: isi tidak pernah dirender sebagai HTML
+      isiTeks(t, m.isi);
       var w = document.createElement('div');
       w.className = 'gelembung-waktu';
       w.textContent = m.waktu + ' ';

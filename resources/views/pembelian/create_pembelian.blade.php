@@ -3,15 +3,23 @@
 @section('content')
 <div class="card">
     <div class="card-body">
-        <form action="{{ route('pembelian.store') }}" method="POST" id="form-pembelian">
+        @isset($formAksi)
+        {{-- v1.13: mode pengajuan operator --}}
+        <div class="alert alert-info py-2">
+            {{ $pengajuan ? 'Ubah pengajuan #' . $pengajuan->id . '.' : 'Pengajuan ini dikirim ke admin.' }}
+            Stok baru berubah setelah admin menyetujui.
+        </div>
+        @endisset
+        <form action="{{ $formAksi ?? route('pembelian.store') }}" method="POST" id="form-pembelian">
             @csrf
+            @if (! empty($formMetode)) @method($formMetode) @endif
             <!-- Supplier Selection -->
             <div class="form-group">
                 <label for="supplier_id">Supplier</label>
                 <select name="supplier_id" id="supplier_id" class="form-control select2" onchange="handleSupplierChange()">
                     <option value="">--Pilih Supplier--</option>
                     @foreach($suppliers as $supplier)
-                        <option value="{{ $supplier->id }}">{{ $supplier->nama }}</option>
+                        <option value="{{ $supplier->id }}" @selected(old('supplier_id', $pengajuan->data['supplier_id'] ?? null) == $supplier->id)>{{ $supplier->nama }}</option>
                     @endforeach
                     <option value="other">Other</option> <!-- Opsi Other -->
                 </select>
@@ -42,7 +50,7 @@
 
             <div class="form-group mt-2">
                 <label for="tanggal_pembelian">Tanggal Pembelian</label>
-                <input type="date" name="tanggal_pembelian" id="tanggal_pembelian" class="form-control">
+                <input type="date" name="tanggal_pembelian" id="tanggal_pembelian" class="form-control" @isset($formAksi) value="{{ old('tanggal_pembelian', $pengajuan->data['tanggal'] ?? date('Y-m-d')) }}" @endisset>
             </div>
 
             <!-- Button to Add Barang -->
@@ -60,18 +68,44 @@
                             <th>Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="table-border-bottom-0"></tbody>
+                    <tbody class="table-border-bottom-0">
+                        @foreach ($barisAwal ?? [] as $b)
+                        <tr data-barang-id="{{ $b['barang_id'] }}">
+                            <td>{{ $b['nama'] }}</td>
+                            <td class="jumlah-container">
+                                <button type="button" class="btn btn-sm btn-secondary btn-kurang-jumlah">-</button>
+                                <span class="jumlah-display">{{ $b['jumlah'] }}</span>
+                                <button type="button" class="btn btn-sm btn-secondary btn-tambah-jumlah">+</button>
+                                <input type="hidden" name="barang_ids[]" value="{{ $b['barang_id'] }}">
+                                <input type="hidden" name="jumlah[]" class="barang-jumlah" value="{{ $b['jumlah'] }}">
+                            </td>
+                            <td>
+                                <span class="harga-beli-display">{{ formatRupiah($b['harga_beli']) }}</span>
+                                <input type="hidden" name="harga_beli[]" class="barang-harga-beli" value="{{ $b['harga_beli'] }}">
+                            </td>
+                            <td class="total-harga-beli">{{ formatRupiah($b['harga_beli'] * $b['jumlah']) }}</td>
+                            <td><button type="button" class="btn btn-sm btn-danger btn-hapus-barang">Hapus</button></td>
+                        </tr>
+                        @endforeach
+                    </tbody>
                 </table>
             </div>
 
             <!-- Total Harga Jual -->
             <div class="form-group mt-2">
                 <label>Total Harga Jual</label>
-                <input type="text" id="total-harga-beli" class="form-control" readonly>
+                <input type="text" id="total-harga-beli" class="form-control" readonly @if (! empty($barisAwal)) value="{{ formatRupiah(collect($barisAwal)->sum(fn ($b) => $b['harga_beli'] * $b['jumlah'])) }}" @endif>
             </div>
 
+            @isset($formAksi)
+            <div class="form-group mt-2">
+                <label for="catatan">Catatan untuk admin (opsional)</label>
+                <textarea name="catatan" id="catatan" class="form-control" rows="2" maxlength="1000">{{ old('catatan', $pengajuan->catatan ?? '') }}</textarea>
+            </div>
+            @endisset
+
             <!-- Submit Button -->
-            <button type="submit" id="btn-submit-pembelian" class="btn btn-success mt-2">Simpan Pembelian</button>
+            <button type="submit" id="btn-submit-pembelian" class="btn btn-success mt-2">{{ $tombolSimpan ?? 'Simpan Pembelian' }}</button>
         </form>
 
         <!-- Modal for Adding Supplier -->
