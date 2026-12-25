@@ -9,8 +9,8 @@
 
     $adaGudang = $bisa('barang.lihat', 'kategori.kelola', 'stok_kondisi.lihat', 'barang_hilang.lihat');
     $adaPengajuan = $bisa('penjualan.ajukan', 'pembelian.ajukan', 'transaksi.setujui'); // v1.13
-    $adaTransaksi = $adaPengajuan || $bisa('pembelian.lihat', 'penjualan.lihat', 'barang_masuk.lihat', 'barang_keluar.lihat', 'order.lihat', 'katalog.atur');
-    $adaMaster = $bisa('customer.kelola', 'supplier.kelola');
+    $adaTransaksi = $adaPengajuan || $bisa('pembelian.lihat', 'penjualan.lihat', 'barang_masuk.lihat', 'barang_keluar.lihat', 'order.lihat', 'katalog.atur', 'pembayaran.lihat');
+    $adaMaster = $bisa('customer.kelola', 'supplier.kelola', 'kas_rekening.kelola');
     $bisaSettingBot = $u->can('setting.bot') && $u->can('setting.kelola');
     $adaSistem = $bisa('user.kelola', 'server.kesehatan') || $bisaSettingBot || $u->role === 'superadmin';
 @endphp
@@ -133,6 +133,15 @@
     </a>
   </li>
   @endif
+  {{-- v1.15: piutang & hutang milik gudang --}}
+  @can('pembayaran.lihat')
+  <li class="menu-item {{ \Route::is('tagihan.*') ? 'active' : '' }}">
+    <a href="{{ route('tagihan.index') }}" class="menu-link">
+      <i class="menu-icon tf-icons bx bx-wallet"></i>
+      <div>Tagihan Gudang</div>
+    </a>
+  </li>
+  @endcan
   {{-- v1.9: katalog online B2B --}}
   @if ($bisa('order.lihat', 'katalog.atur'))
   @php($orderBaru = $u->can('order.lihat') ? \App\Models\KatalogOrder::where('status', 'baru')->count() : 0)
@@ -182,6 +191,14 @@
     </a>
   </li>
   @endcan
+  @can('kas_rekening.kelola')
+  <li class="menu-item {{ \Route::is('kas-rekening.*') ? 'active' : '' }}">
+    <a href="{{ route('kas-rekening.index') }}" class="menu-link">
+      <i class="menu-icon tf-icons bx bx-credit-card"></i>
+      <div>Kas &amp; Rekening</div>
+    </a>
+  </li>
+  @endcan
   @endif
 
   {{-- Pengaturan sistem --}}
@@ -200,6 +217,14 @@
     <a href="{{ route('hak-akses.index') }}" class="menu-link">
       <i class="menu-icon tf-icons bx bx-key"></i>
       <div>Hak Akses Role</div>
+    </a>
+  </li>
+  @endif
+  @if ($u->role === 'superadmin')
+  <li class="menu-item {{ \Route::is('integrasi-finance.*') ? 'active' : '' }}">
+    <a href="{{ route('integrasi-finance.index') }}" class="menu-link">
+      <i class="menu-icon tf-icons bx bx-link"></i>
+      <div>Integrasi Finance</div>
     </a>
   </li>
   @endif

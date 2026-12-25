@@ -28,6 +28,10 @@ class RouteServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });
 
+        // v1.15 API finance: hitungan per token, bukan per IP
+        RateLimiter::for('finance', fn (Request $request) => Limit::perMinute(config('finance.batas_per_menit', 120))
+            ->by('finance|' . ($request->attributes->get('finance_klien')?->id ?? $request->ip())));
+
         // v1.9 katalog online: limiter bernama supaya hitungan tiap aksi terpisah
         // (throttle:x,y tanpa nama memakai satu hitungan per IP untuk semua rute).
         foreach ([

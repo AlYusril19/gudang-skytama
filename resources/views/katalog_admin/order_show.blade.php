@@ -3,6 +3,8 @@
 {{-- v1.9: detail order katalog; konfirmasi = dicatat sebagai penjualan biasa (stok dipotong) --}}
 @section('content')
     @php($bolehKelola = auth()->user()->can('order.kelola'))
+    @php($pakaiOngkir = $order->pakaiOngkir())
+    @php($isiOngkir = ! $order->ditagihTeknisi())
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
         <h4 class="mb-0"><a href="{{ route('katalog-order.index') }}" class="text-muted"><i class="bx bx-arrow-back"></i></a> Order {{ $order->kode }}
             <span class="badge bg-{{ $order->warnaStatus() }} align-middle">{{ $order->labelStatus() }}</span></h4>
@@ -61,11 +63,15 @@
                 <div class="card-body">
                     <div class="d-flex justify-content-between"><span>Subtotal</span><span>{{ formatRupiah($order->subtotal) }}</span></div>
                     @if ($order->total_diskon > 0)<div class="d-flex justify-content-between text-success"><span>Termasuk potongan mitra</span><span>{{ formatRupiah($order->total_diskon) }}</span></div>@endif
-                    <div class="d-flex justify-content-between"><span>Ongkir — {{ \App\Models\KatalogOrder::PENGIRIMAN[$order->pengiriman] ?? $order->pengiriman }}</span>
+                    @if ($pakaiOngkir)
+                    <div class="d-flex justify-content-between"><span>Ongkir — {{ $order->labelPengiriman() }}</span>
                         <span>{{ $order->ongkir === null ? 'belum diisi' : formatRupiah($order->ongkir) }}</span></div>
+                    @else
+                    <div class="d-flex justify-content-between"><span>Pengiriman</span><span>{{ $order->labelPengiriman() }}</span></div>
+                    @endif
                     <div class="d-flex justify-content-between fw-bold fs-5"><span>Total</span><span>{{ formatRupiah($order->total) }}</span></div>
-                    @if ($order->metode_bayar === 'tempo' && $order->status !== 'batal' && (int) $order->ongkir > 0)
-                        {{-- B25: penjualan hanya berisi barang; ongkir mitra bayar-nanti ditagih manual (keputusan owner) --}}
+                    @if ($order->ditagihTeknisi() && $order->status !== 'batal' && (int) $order->ongkir > 0)
+                        {{-- Hanya order lama: sejak v1.15 order mitra tanpa ongkir (B25) --}}
                         <div class="alert alert-warning small mt-2 mb-0">Ongkir {{ formatRupiah($order->ongkir) }} tidak ikut tagihan portal mitra (hanya barang). Tagih ongkir ini secara manual.</div>
                     @endif
                 </div>
@@ -73,7 +79,7 @@
                     <div class="card-body border-top">
                         <h6>Konfirmasi order → catat penjualan</h6>
                         <p class="small text-muted">Jumlah boleh diubah (0 = barang dihapus dari order) bila stok gudang kurang. Penjualan dicatat atas nama Anda, tanggal hari ini, dengan harga order di atas.
-                            @if ($order->metode_bayar === 'tempo') Order mitra <b>bayar nanti</b>: tagihan muncul di portal mitra web teknisi lewat data penjualan ini. @endif</p>
+                            @if ($order->ditagihTeknisi()) Order mitra: tagihannya muncul di portal mitra web teknisi lewat data penjualan ini. @endif</p>
                         <div class="row g-2 align-items-end">
                             <div class="col-md-5">
                                 <label class="form-label" for="customer_id">Customer</label>
@@ -88,10 +94,13 @@
                                 <label class="form-label" for="customer_baru">Nama customer baru</label>
                                 <input type="text" name="customer_baru" id="customer_baru" class="form-control" maxlength="255" value="{{ old('customer_baru', $order->perusahaan ?: $order->nama) }}">
                             </div>
+                            @if ($isiOngkir)
                             <div class="col-md-3">
                                 <label class="form-label" for="ongkir_k">Ongkir</label>
                                 <input type="number" name="ongkir" id="ongkir_k" class="form-control" min="0" value="{{ old('ongkir', $order->ongkir) }}" placeholder="isi bila sudah pasti">
+                                <div class="form-text">Customer mitra: ongkir jadi 0.</div>
                             </div>
+                            @endif
                             <div class="col-12"><button class="btn btn-primary"><i class="bx bx-check-double"></i> Konfirmasi & catat penjualan</button></div>
                         </div>
                     </div>
@@ -123,27 +132,26 @@
                 </div>
             </div>
 
+            @include('pembayaran._kartu', ['subjek' => $order, 'jenis' => 'order'])
+
             <div class="card mb-3">
-                <div class="card-header"><h6 class="mb-0">Pembayaran & ongkir</h6></div>
+                <div class="card-header"><h6 class="mb-0">{{ $isiOngkir ? 'Ongkir & catatan' : 'Catatan' }}</h6></div>
                 <div class="card-body">
                     <p class="small mb-2">Metode: <b>{{ \App\Models\KatalogOrder::METODE_BAYAR[$order->metode_bayar] ?? $order->metode_bayar }}</b>
                         @if ($order->bukti_bayar)<br><a href="{{ route('katalog-order.bukti', $order->id) }}" target="_blank"><i class="bx bx-paperclip"></i> Lihat bukti transfer</a>@endif</p>
                     @if ($bolehKelola)
                         <form action="{{ route('katalog-order.update', $order->id) }}" method="POST">
                             @csrf @method('PUT')
+                            @if ($isiOngkir)
                             <div class="mb-2"><label class="form-label" for="ongkir">Ongkir</label>
                                 <input type="number" name="ongkir" id="ongkir" class="form-control" min="0" value="{{ $order->ongkir }}" placeholder="kosong = belum diisi"></div>
-                            <div class="mb-2"><label class="form-label" for="status_bayar">Status bayar</label>
-                                <select name="status_bayar" id="status_bayar" class="form-control">
-                                    <option value="belum" @selected($order->status_bayar === 'belum')>Belum dibayar</option>
-                                    <option value="lunas" @selected($order->status_bayar === 'lunas')>Lunas</option>
-                                </select></div>
+                            @endif
                             <div class="mb-2"><label class="form-label" for="catatan_admin">Catatan admin</label>
                                 <textarea name="catatan_admin" id="catatan_admin" class="form-control" rows="2">{{ $order->catatan_admin }}</textarea></div>
                             <button class="btn btn-outline-primary btn-sm">Simpan</button>
                         </form>
-                    @else
-                        <p class="small mb-0">Status bayar: {{ $order->status_bayar }}</p>
+                    @elseif ($pakaiOngkir)
+                        <p class="small mb-0">Ongkir: {{ $order->ongkir === null ? 'belum diisi' : formatRupiah($order->ongkir) }}</p>
                     @endif
                 </div>
             </div>

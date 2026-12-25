@@ -27,6 +27,11 @@ class PemakaianUser
             ['pembelian', 'user_id', 'pembelian/barang masuk'],
             ['customers', 'mitra_id', 'customer terhubung'],
             ['absensi', 'user_id', 'absensi'],
+            // Tanpa FK: bila dihapus, nama pencatat hilang dari riwayat pembayaran dan API finance.
+            ['pembayaran_transaksi', 'dicatat_oleh', 'pembayaran yang dicatat'],
+            ['pembayaran_transaksi', 'dibatalkan_oleh', 'pembayaran yang dibatalkan'],
+            ['klien_finance', 'dibuat_oleh', 'token finance yang dibuat'],
+            ['klien_finance', 'dicabut_oleh', 'token finance yang dicabut'],
         ] as [$tabel, $kolom, $label]) {
             $n = DB::table($tabel)->where($kolom, $user->id)->count();
             if ($n > 0) {

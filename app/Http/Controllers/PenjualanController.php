@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\PembayaranDitolak;
 use App\Exceptions\StokTidakCukup;
+use App\Support\Pembayaran;
 use App\Support\TransaksiGudang;
 use App\Support\HakAksesGudang;
 use App\Support\KondisiStok;
@@ -46,7 +48,16 @@ class PenjualanController extends Controller
                     ->withQueryString();
 
         // Kirim hasil ke view
-        return view('penjualan.index_penjualan', compact('penjualan', 'route', 'titleSearch'));
+        $bayar = $this->bayarUntukDaftar($penjualan);
+        return view('penjualan.index_penjualan', compact('penjualan', 'route', 'titleSearch', 'bayar'));
+    }
+
+    /** Status bayar per penjualan (null = user tidak punya izin melihat pembayaran). */
+    private function bayarUntukDaftar($penjualan): ?array
+    {
+        return HakAksesGudang::boleh(auth()->user(), 'pembayaran.lihat')
+            ? Pembayaran::untukBanyak(Pembayaran::PENJUALAN, $penjualan->pluck('id'))
+            : null;
     }
 
     public function indexBarangKeluar(Request $request)
@@ -159,8 +170,8 @@ class PenjualanController extends Controller
         try {
             DB::beginTransaction();
 
-            // Temukan data penjualan
-            $penjualan = Penjualan::findOrFail($id);
+            // Temukan data penjualan (dikunci supaya tidak berpapasan dengan pencatatan pembayaran)
+            $penjualan = Penjualan::lockForUpdate()->findOrFail($id);
             $user = auth()->user();
             if (! HakAksesGudang::boleh($user, 'transaksi.hapus_semua')) { // v1.7: dulu role == superadmin; kini izin (bawaan hanya superadmin)
                 if ($penjualan->user_id != $user->id) {
@@ -169,11 +180,18 @@ class PenjualanController extends Controller
                 }
             }
 
+            Pembayaran::pastikanTanpaUang($penjualan); // v1.15
+            if ($alasan = \App\Support\PemakaianPenjualan::alasanTidakBisaDihapus($penjualan)) {
+                throw new PembayaranDitolak('Tidak bisa dihapus: ' . implode('; ', $alasan) . '.');
+            }
             $this->hapusDanKembalikanStok($penjualan);
 
             DB::commit();
 
             return redirect()->back()->with('success', 'Data berhasil dihapus: ');
+        } catch (PembayaranDitolak $e) {
+            DB::rollBack();
+            return redirect()->back()->with('error', $e->getMessage());
         } catch (\Exception $e) {
             DB::rollBack();
             return redirect()->back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
@@ -407,6 +425,10 @@ class PenjualanController extends Controller
                             ->whereYear('tanggal_penjualan', $tahunDipilih)
                             ->WhereMonth('tanggal_penjualan', $bulanDipilih)
                             ->get();
+        // true = tetap ditagih gudang (mis. sudah dibayar di sini sebelum customernya jadi mitra); teknisi melewatinya
+        $milikGudang = \App\Support\Pembayaran::untukBanyak(\App\Support\Pembayaran::PENJUALAN, $penjualan->pluck('id'));
+        $penjualan->each(fn ($p) => $p->setAttribute('ditagih_gudang', isset($milikGudang[$p->id])));
+
         return response()->json($penjualan);
     }
 

@@ -66,6 +66,7 @@ class Kernel extends HttpKernel
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'akun.aktif' => \App\Http\Middleware\EnsureAccountActive::class,
+        'token.finance' => \App\Http\Middleware\TokenFinance::class,
         'bukan.mitra' => \App\Http\Middleware\DenyMitraWrite::class,
     ];
 

@@ -53,6 +53,31 @@ Detail lengkap: [docs/CHANGES_v1.7.md](docs/CHANGES_v1.7.md). Endpoint lama tida
 - Login web: akun arsip ditolak; role tanpa izin tidak lagi tetap login setelah ditolak (S9); session lama yang tidak berhak dikeluarkan; session id diperbarui saat login
 - Perintah `token:prune-idle` (terjadwal harian) menghapus token yang tidak dipakai > 60 hari
 
+## [1.15.0] - [2026-12-23]
+
+Rancangan & keputusan: [docs/RANCANGAN_PEMBAYARAN.md](docs/RANCANGAN_PEMBAYARAN.md). Respons API lama tidak berubah,
+kecuali satu field tambahan `ditagih_gudang` di `get-penjualan-mitra` (izin owner).
+
+### Added
+- Pembayaran di detail penjualan non-mitra, pembelian, dan order tamu katalog: cicilan, pengembalian uang, bukti,
+  nomor referensi, pembatalan dengan alasan. Riwayat tidak bisa diubah atau dihapus
+- Menu **Tagihan Gudang** (belum dibayar customer / belum dibayar ke supplier) dan status bayar di daftar transaksi
+- Menu **Kas & Rekening** (isi awal Cash Finance dan Kas Brankas)
+- API baca untuk web finance `/api/finance/v1` + menu **Integrasi Finance** ([docs/API-FINANCE-V1.md](docs/API-FINANCE-V1.md))
+- Field `ditagih_gudang` di `GET /api/get-penjualan-mitra/{id}`, supaya teknisi tidak menagih penjualan yang sudah dibayar di gudang
+- API finance `GET /ringkasan` (total per periode) dan perintah `php artisan finance:cek`
+- Izin `pembayaran.lihat`, `pembayaran.catat` (admin), `pembayaran.batal`, `kas_rekening.kelola` (superadmin)
+
+### Changed
+- Order katalog mitra selalu masuk tagihan bulanan di web teknisi; pilihan transfer hanya untuk tamu
+- Penjualan yang sudah masuk tagihan web teknisi tidak bisa dihapus dari panel sebelum tagihannya dibatalkan di teknisi
+- Akun yang pernah mencatat/membatalkan pembayaran atau membuat token finance tidak bisa dihapus permanen, hanya diarsipkan
+- Order katalog mitra tanpa ongkir; ongkir tamu tidak berubah
+- Status bayar order katalog mengikuti pembayaran yang dicatat, tidak lagi dipilih manual
+- Penjualan, pembelian, order, dan supplier yang masih punya uang tercatat tidak bisa dihapus/dibatalkan; pembelian tidak
+  bisa diubah menjadi lebih kecil dari yang sudah dibayar
+- Batal otomatis order katalog melewati order yang sudah dibayar
+
 ## [1.14.0] - [2026-12-21]
 
 ### Added

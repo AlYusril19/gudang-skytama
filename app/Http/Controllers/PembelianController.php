@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\PembayaranDitolak;
+use App\Support\Pembayaran;
 use App\Support\TransaksiGudang;
 use App\Support\HakAksesGudang;
 use App\Support\KondisiStok;
@@ -44,7 +46,11 @@ class PembelianController extends Controller
                     ->withQueryString();
 
         // Kirim hasil ke view
-        return view('pembelian.index_pembelian', compact('pembelians', 'route', 'titleSearch'));
+        // Status bayar per pembelian (null = user tidak punya izin melihat pembayaran)
+        $bayar = HakAksesGudang::boleh(auth()->user(), 'pembayaran.lihat')
+            ? Pembayaran::untukBanyak(Pembayaran::PEMBELIAN, $pembelians->pluck('id'))
+            : null;
+        return view('pembelian.index_pembelian', compact('pembelians', 'route', 'titleSearch', 'bayar'));
     }
 
     public function indexBarangMasuk(Request $request)
@@ -163,7 +169,7 @@ class PembelianController extends Controller
             DB::beginTransaction();
 
             // Cari data pembelian berdasarkan ID
-            $pembelian = Pembelian::findOrFail($id);
+            $pembelian = Pembelian::lockForUpdate()->findOrFail($id);
             $pembelian->update([
                 'supplier_id' => $request->supplier_id,
                 'tanggal_pembelian' => $request->tanggal_pembelian,
@@ -173,8 +179,16 @@ class PembelianController extends Controller
             $this->kurangiStokDanHapusDetail($pembelian);
             $this->simpanDetailPembelian($pembelian, $request);
 
+            // v1.15: total baru tidak boleh lebih kecil dari uang yang sudah dibayarkan ke supplier
+            if (($dibayar = Pembayaran::dibayarTerkunci($pembelian)) > (int) $pembelian->total_harga) {
+                throw new PembayaranDitolak('Total baru lebih kecil dari yang sudah dibayar (' . formatRupiah($dibayar) . '). Catat pengembalian uangnya dulu.');
+            }
+
             DB::commit();
             return redirect()->route('pembelian.index')->with('success', 'Pembelian berhasil diperbarui.');
+        } catch (PembayaranDitolak $e) {
+            DB::rollBack();
+            return redirect()->back()->with('error', $e->getMessage());
         } catch (\Exception $e) {
             DB::rollBack();
             return redirect()->back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
@@ -189,8 +203,8 @@ class PembelianController extends Controller
         try {
             DB::beginTransaction();
 
-            // Temukan data pembelian
-            $pembelian = Pembelian::findOrFail($id);
+            // Temukan data pembelian (dikunci supaya tidak berpapasan dengan pencatatan pembayaran)
+            $pembelian = Pembelian::lockForUpdate()->findOrFail($id);
             $user = auth()->user();
 
             if (! HakAksesGudang::boleh($user, 'transaksi.hapus_semua')) { // v1.7: dulu role == superadmin; kini izin (bawaan hanya superadmin)
@@ -200,12 +214,16 @@ class PembelianController extends Controller
                 }
             }
             
+            Pembayaran::pastikanTanpaUang($pembelian); // v1.15
             $this->kurangiStokDanHapusDetail($pembelian);
             $pembelian->delete();
 
             DB::commit();
 
             return redirect()->back()->with('success', 'Data berhasil dihapus: ');
+        } catch (PembayaranDitolak $e) {
+            DB::rollBack();
+            return redirect()->back()->with('error', $e->getMessage());
         } catch (\Exception $e) {
             DB::rollBack();
             return redirect()->back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());

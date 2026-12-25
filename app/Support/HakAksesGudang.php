@@ -46,6 +46,12 @@ class HakAksesGudang
             'pembelian.ajukan' => 'Ajukan pembelian (stok bertambah setelah disetujui admin)',
             'transaksi.setujui' => 'Setujui / tolak pengajuan penjualan & pembelian',
         ],
+        'Pembayaran' => [ // v1.15: hanya transaksi milik gudang (mitra & laporan teknisi ditagih di web teknisi)
+            'pembayaran.lihat' => 'Lihat pembayaran, bukti, dan Tagihan Gudang',
+            'pembayaran.catat' => 'Catat pembayaran & pengembalian uang (butuh juga Lihat pembayaran)',
+            'pembayaran.batal' => 'Batalkan pembayaran yang salah catat (butuh juga Lihat pembayaran)',
+            'kas_rekening.kelola' => 'Atur daftar kas & rekening perusahaan',
+        ],
         'Kondisi stok' => [
             'stok_kondisi.lihat' => 'Lihat stok rusak & second beserta riwayat mutasinya',
             'stok_kondisi.kelola' => 'Tambah second, perbaiki/afkir/tandai rusak, atur harga second, hapus mutasi',
@@ -115,6 +121,8 @@ class HakAksesGudang
         'order.lihat' => 'katalog-order.index',
         'penjualan.ajukan' => 'pengajuan.index',
         'pembelian.ajukan' => 'pengajuan.index',
+        'pembayaran.lihat' => 'tagihan.index',
+        'kas_rekening.kelola' => 'kas-rekening.index',
         'beranda.staff' => 'operator.index',
     ];
 

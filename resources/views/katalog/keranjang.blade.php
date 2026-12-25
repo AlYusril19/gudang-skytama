@@ -57,7 +57,7 @@
                     <div class="kt-aksi px-3 py-2 p-md-3">
                         <div class="d-flex align-items-center justify-content-between gap-3">
                             <div style="min-width:0">
-                                <div class="small text-muted">Subtotal {{ count($baris) }} barang<span class="d-none d-md-inline">, belum termasuk ongkir</span></div>
+                                <div class="small text-muted">Subtotal {{ count($baris) }} barang<span class="d-none d-md-inline">{{ $mitra ? '' : ', belum termasuk ongkir' }}</span></div>
                                 <div class="fs-5 kt-harga">{{ formatRupiah($subtotal) }}</div>
                                 @if ($diskon > 0 && $totalNormal > $subtotal)<div class="small" style="color:var(--kt-teal)">Hemat {{ formatRupiah($totalNormal - $subtotal) }}</div>@endif
                             </div>

@@ -39,7 +39,7 @@ class KatalogOrder extends Model
 
     public const METODE_BAYAR = [
         'transfer' => 'Transfer bank',
-        'tempo' => 'Bayar nanti (ditagih lewat portal mitra)',
+        'tempo' => 'Tagihan bulanan (lewat portal mitra)',
     ];
 
     protected $fillable = [
@@ -84,6 +84,40 @@ class KatalogOrder extends Model
     public function pemroses()
     {
         return $this->belongsTo(User::class, 'diproses_oleh');
+    }
+
+    /**
+     * Order mitra ditagih & dibayar di web teknisi (v1.15), juga order tamu yang dikonfirmasi ke customer mitra.
+     * Pengecualian: uangnya sudah diterima gudang, lihat Support\Pembayaran::queryTagihan().
+     */
+    public function ditagihTeknisi(): bool
+    {
+        return $this->user_id !== null || $this->metode_bayar === 'tempo'
+            || ($this->customer_id !== null && $this->customer?->mitra_id !== null
+                && ! PembayaranTransaksi::where('katalog_order_id', $this->id)->where('status', PembayaranTransaksi::SAH)->exists());
+    }
+
+    /**
+     * Order mitra tidak memakai ongkir (keputusan owner 2026-12-24): tagihannya di teknisi hanya berisi barang.
+     * Order lama yang terlanjur punya ongkir tetap menampilkannya. Bila ongkir mitra dibutuhkan lagi: RANCANGAN_PEMBAYARAN.md §15.
+     */
+    public function pakaiOngkir(): bool
+    {
+        return (int) $this->ongkir > 0 || ! $this->ditagihTeknisi();
+    }
+
+    public function labelPengiriman(): string
+    {
+        return $this->pengiriman === 'konfirmasi' && ! $this->pakaiOngkir()
+            ? 'Diatur admin'
+            : (self::PENGIRIMAN[$this->pengiriman] ?? $this->pengiriman);
+    }
+
+    /** Tidak ada uang tamu yang masih dipegang gudang; hanya order seperti ini yang boleh batal otomatis. */
+    public function scopeTanpaUang($query)
+    {
+        return $query->whereRaw("(SELECT COALESCE(SUM(CASE WHEN pt.jenis = 'bayar' THEN pt.nominal ELSE -pt.nominal END), 0)
+            FROM pembayaran_transaksi pt WHERE pt.katalog_order_id = katalog_order.id AND pt.status = 'sah') = 0");
     }
 
     public function labelStatus(): string

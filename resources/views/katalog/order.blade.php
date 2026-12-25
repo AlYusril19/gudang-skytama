@@ -46,10 +46,14 @@
                 </ul>
                 <div class="card-body">
                     <div class="d-flex justify-content-between"><span>Subtotal</span><span>{{ formatRupiah($order->subtotal) }}</span></div>
-                    <div class="d-flex justify-content-between gap-3"><span>Ongkir <span class="d-block small text-muted">{{ \App\Models\KatalogOrder::PENGIRIMAN[$order->pengiriman] ?? $order->pengiriman }}</span></span>
+                    @if ($order->pakaiOngkir())
+                    <div class="d-flex justify-content-between gap-3"><span>Ongkir <span class="d-block small text-muted">{{ $order->labelPengiriman() }}</span></span>
                         <span class="text-end">{{ $order->ongkir === null ? 'menunggu konfirmasi admin' : ($order->ongkir > 0 ? formatRupiah($order->ongkir) : 'Gratis') }}</span></div>
+                    @else
+                    <div class="d-flex justify-content-between gap-3"><span>Pengiriman</span><span class="text-end">{{ $order->labelPengiriman() }}</span></div>
+                    @endif
                     <hr>
-                    <div class="d-flex justify-content-between fs-5 fw-bold"><span>Total</span><span class="kt-harga">{{ formatRupiah($order->total) }}{{ $order->ongkir === null ? ' + ongkir' : '' }}</span></div>
+                    <div class="d-flex justify-content-between fs-5 fw-bold"><span>Total</span><span class="kt-harga">{{ formatRupiah($order->total) }}{{ $order->ongkir === null && $order->pakaiOngkir() ? ' + ongkir' : '' }}</span></div>
                 </div>
             </div>
             <div class="card mb-3">
@@ -69,8 +73,8 @@
                 <div class="card-body">
                     @if ($order->status === 'batal')
                         <p class="mb-0 text-muted">Order dibatalkan.</p>
-                    @elseif ($order->metode_bayar === 'tempo')
-                        <p class="mb-0">Bayar nanti. Tagihan masuk ke portal mitra setelah order dikonfirmasi.</p>
+                    @elseif ($order->ditagihTeknisi())
+                        <p class="mb-0">Order ini masuk tagihan bulanan di portal mitra setelah dikonfirmasi.@if ($order->metode_bayar === 'transfer') Bila Anda sudah mentransfer, hubungi admin supaya tidak ditagih lagi.@endif</p>
                     @elseif ($order->status_bayar === 'lunas')
                         <p class="mb-0 text-success"><i class="bx bx-check-circle"></i> Pembayaran sudah diterima.</p>
                     @else

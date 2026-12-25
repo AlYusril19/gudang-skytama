@@ -35,6 +35,9 @@
                                     </option>
                                 @endforeach
                             </select>
+                            @if (! $customer->mitra_id && $jumlahTagihanGudang)
+                                <div class="form-text text-danger">Customer ini punya {{ $jumlahTagihanGudang }} penjualan yang tagihannya di gudang. Bila dihubungkan ke akun mitra, penjualan berikutnya ditagih di web teknisi. Penjualan yang sudah dibayar di gudang jangan dimasukkan ke invoice teknisi.</div>
+                            @endif
                         </div>
                     </div>
                     <div class="mt-4">

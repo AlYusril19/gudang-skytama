@@ -386,6 +386,7 @@ return [
             ],
             'awas' => [
                 'Anda hanya bisa menghapus penjualan yang Anda catat sendiri, kecuali punya izin hapus transaksi milik user lain.',
+                'Penjualan yang sudah masuk tagihan web teknisi tidak bisa dihapus. Batalkan tagihannya di teknisi dulu.',
             ],
             'kata_kunci' => 'riwayat daftar penjualan hapus batal transaksi',
         ],
@@ -533,6 +534,68 @@ return [
             'kata_kunci' => 'hilang kehilangan raib kerugian stok berkurang',
         ],
 
+        [
+            'id' => 'pembayaran-catat',
+            'kategori' => 'transaksi',
+            'judul' => 'Mencatat pembayaran & pengembalian uang',
+            'ikon' => 'bx-wallet',
+            'ringkas' => 'Untuk penjualan non-mitra, order tamu katalog, dan pembelian ke supplier.',
+            'izin' => ['pembayaran.catat'],
+            'rute' => 'tagihan.index',
+            'langkah' => [
+                'Buka **Transaksi → Tagihan Gudang**, lalu klik nomor transaksinya. Untuk order tamu yang belum dikonfirmasi, buka ordernya di **Order Masuk**.',
+                'Di kartu **Pembayaran**, tekan **Catat pembayaran**.',
+                'Isi nominal, waktu bayar, metode, dan **Kas / rekening kita** yang menerima atau mengeluarkan uang.',
+                'Untuk transfer, isi nomor referensi atau unggah foto bukti. Salah satu wajib ada.',
+                'Tekan **Simpan**. Status berubah menjadi Dibayar sebagian atau Lunas.',
+            ],
+            'tips' => [
+                'Boleh dicicil. Catat setiap kali uang diterima atau dikirim.',
+                'Uang dikembalikan? Pilih jenis **Pengembalian uang**, jangan membatalkan pembayarannya.',
+            ],
+            'awas' => [
+                'Penjualan ke mitra dan barang laporan teknisi dibayar di **web teknisi**, jadi tidak bisa dicatat di sini.',
+                'Pembayaran tidak bisa diubah atau dihapus. Bila salah catat, minta pemegang izin pembatalan untuk membatalkannya, lalu catat ulang.',
+                'Transaksi yang masih punya uang tercatat tidak bisa dihapus.',
+            ],
+            'kata_kunci' => 'bayar pembayaran lunas cicil transfer tunai bukti referensi refund pengembalian piutang hutang tagihan',
+        ],
+        [
+            'id' => 'kas-rekening',
+            'kategori' => 'sistem',
+            'judul' => 'Mengatur kas & rekening perusahaan',
+            'ikon' => 'bx-credit-card',
+            'ringkas' => 'Daftar pilihan kas dan rekening saat mencatat pembayaran.',
+            'izin' => ['kas_rekening.kelola'],
+            'rute' => 'kas-rekening.index',
+            'langkah' => [
+                'Buka **Master Data → Kas & Rekening**.',
+                'Pilih **Rekening bank** atau **Kas tunai**, isi datanya, lalu tekan **Tambah**.',
+                'Tidak dipakai lagi? Hilangkan centang **Aktif**, lalu tekan **Simpan**.',
+            ],
+            'awas' => [
+                'Kas atau rekening yang sudah dipakai tidak bisa dihapus, dan bank serta nomornya tidak bisa diubah.',
+            ],
+            'kata_kunci' => 'rekening bank kas tunai brankas cash finance bri bca mandiri seabank',
+        ],
+        [
+            'id' => 'integrasi-finance',
+            'kategori' => 'sistem',
+            'judul' => 'Membuat token untuk web finance',
+            'ikon' => 'bx-link',
+            'ringkas' => 'Izin baca data tagihan dan pembayaran milik gudang.',
+            'untuk' => ['superadmin'],
+            'rute' => 'integrasi-finance.index',
+            'langkah' => [
+                'Buka **Pengaturan → Integrasi Finance**.',
+                'Isi nama dan, bila ada, IP server finance. Tekan **Buat token**.',
+                'Salin tokennya saat itu juga dan simpan di server finance. Token tidak ditampilkan lagi.',
+            ],
+            'awas' => [
+                'Token bocor atau tidak dipakai lagi? Tekan **Cabut**. Web finance langsung tidak bisa menarik data.',
+            ],
+            'kata_kunci' => 'token api finance integrasi cabut',
+        ],
         // ───────────── Katalog online ─────────────
         [
             'id' => 'order-proses',
@@ -548,14 +611,14 @@ return [
                 'Pilih **Customer** yang ada, atau isi **Nama customer baru**.',
                 'Tekan **Konfirmasi & catat penjualan**. Order menjadi penjualan biasa dan stok gudang berkurang.',
                 'Setelah barang dikirim tekan **Tandai dikirim**, lalu **Selesai** saat sudah diterima.',
-                'Isi **Ongkir** bila kota pembeli belum ada di zona, dan ubah **Status bayar** menjadi **Lunas** saat dana masuk.',
+                'Order tamu: isi **Ongkir** bila kota pembeli belum ada di zona. Saat dana dari tamu masuk, tekan **Catat pembayaran** di kartu Pembayaran.',
             ],
             'tips' => [
                 'Stok gudang kurang? Ubah jumlah barang sebelum konfirmasi (0 = barang dihapus dari order).',
                 'Order baru yang tidak dikonfirmasi dalam beberapa hari dibatalkan otomatis.',
             ],
             'awas' => [
-                'Ongkir tidak masuk ke total penjualan. Ongkir order mitra bayar-nanti perlu ditagih manual.',
+                'Ongkir hanya untuk order tamu dan tidak masuk ke total penjualan. Order mitra tanpa ongkir.',
                 'Order yang sudah dikonfirmasi baru bisa **Batalkan** setelah penjualannya dihapus di menu Penjualan.',
             ],
             'kata_kunci' => 'order pesanan katalog olshop konfirmasi kirim selesai lunas ongkir bukti transfer batal',
@@ -591,7 +654,7 @@ return [
                 'Bagian diskon: isi **Diskon global mitra (%)**, atau atur **Diskon per mitra** untuk mitra tertentu. Tekan **Simpan diskon mitra**.',
             ],
             'tips' => [
-                'Kota pembeli yang tidak ada di zona tetap bisa order; ongkirnya diisi admin kemudian.',
+                'Kota pembeli yang tidak ada di zona tetap bisa order; ongkir tamu diisi admin kemudian. Order mitra tanpa ongkir.',
                 'Diskon per mitra lebih diutamakan daripada diskon global.',
             ],
             'kata_kunci' => 'ongkir zona kurir kirim mandiri rekening whatsapp wa diskon harga mitra setting katalog',
@@ -618,7 +681,7 @@ return [
             'kategori' => 'katalog',
             'judul' => 'Belanja di katalog sebagai mitra',
             'ikon' => 'bx-shopping-bag',
-            'ringkas' => 'Login katalog, keranjang, checkout, bayar nanti.',
+            'ringkas' => 'Login katalog, keranjang, checkout, masuk tagihan bulanan.',
             'untuk' => ['mitra'],
             'rute' => 'katalog.masuk',
             'rute_publik' => true, // halaman publik: tautan boleh untuk semua
@@ -627,12 +690,12 @@ return [
                 'Login dengan **email atau No HP** dan password akun mitra (sama dengan portal mitra di web Teknisi).',
                 'Cari barang, tekan **+** untuk menambah ke keranjang. Harga yang tampil sudah termasuk diskon mitra.',
                 'Buka **Keranjang**, atur jumlah, lalu **Checkout**.',
-                'Isi alamat dan pilih pengiriman (kurir, atau **Kirim mandiri tim Skytama** bila tersedia). Pilih transfer atau **Bayar nanti**.',
+                'Isi alamat dan pilih pengiriman (kurir, atau **Kirim mandiri tim Skytama** bila tersedia). Pembayaran otomatis **masuk tagihan bulanan**.',
                 'Simpan kode order. Lihat semua pesanan Anda di **Order saya**.',
             ],
             'tips' => [
-                'Bayar nanti: order dicatat sebagai penjualan ke customer Anda dan ditagih lewat portal mitra web Teknisi.',
-                'Bila transfer, pakai **Upload bukti transfer** di halaman order (jpg/png/pdf, maks 2 MB).',
+                'Setelah dikonfirmasi admin, order dicatat sebagai penjualan ke customer Anda dan ditagih lewat portal mitra web Teknisi.',
+                'Bayar dan kirim bukti transfernya di portal mitra web Teknisi, bersama tagihan lainnya.',
             ],
             'awas' => [
                 'Akun mitra hanya bisa login di Katalog Online, tidak di panel gudang.',

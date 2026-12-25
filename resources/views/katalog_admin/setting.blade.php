@@ -30,7 +30,7 @@
             <div class="card mb-3">
                 <div class="card-header"><h5 class="mb-0">Zona ongkir</h5></div>
                 <div class="card-body">
-                    <p class="small text-muted">Pembeli dari kota yang tidak terdaftar tetap bisa order; ongkirnya diisi admin di detail order.</p>
+                    <p class="small text-muted">Pembeli dari kota yang tidak terdaftar tetap bisa order; ongkirnya diisi admin di detail order. Tarif hanya berlaku untuk tamu; order mitra tanpa ongkir.</p>
                     <form action="{{ route('katalog-setting.zona.store') }}" method="POST" class="row g-2 align-items-end mb-3">
                         @csrf
                         <div class="col-md-3"><label class="form-label">Kota / zona</label><input type="text" name="nama" class="form-control" maxlength="100" required></div>

@@ -84,6 +84,19 @@ Route::group(['middleware' => ['auth:sanctum', 'akun.aktif']], function () {
     Route::get('/get-user-mitra', [UserController::class, 'apiUserMitra'])->middleware('bukan.mitra');
 });
 
+// v1.15: API baca untuk web finance (docs/API-FINANCE-V1.md). Token klien khusus, bukan token login user.
+Route::prefix('finance/v1')->withoutMiddleware('throttle:api')->controller(\App\Http\Controllers\Api\FinanceController::class)->group(function () {
+    Route::middleware(['token.finance', 'throttle:finance'])->group(function () {
+        Route::get('/tagihan/{jenis}', 'tagihan')->whereIn('jenis', ['penjualan', 'pembelian']);
+        Route::get('/tagihan/{jenis}/aktif', 'tagihanAktif')->whereIn('jenis', ['penjualan', 'pembelian']);
+        Route::get('/uang-{arah}', 'uang')->whereIn('arah', ['masuk', 'keluar']);
+        Route::get('/uang-{arah}/{id}', 'uangSatu')->whereIn('arah', ['masuk', 'keluar'])->whereNumber('id');
+        Route::get('/rekening', 'rekening');
+        Route::get('/ringkasan', 'ringkasan');
+    });
+    Route::get('/berkas/{pembayaran}', 'berkas')->whereNumber('pembayaran')->middleware(['signed', 'throttle:60,1'])->name('finance.berkas');
+});
+
 // Cek koneksi dari aplikasi lain (teknisi/billing), tanpa token dan tanpa data sensitif.
 Route::get('/ping', fn () => response()->json(['success' => true, 'app' => 'gudang', 'time' => now()->toIso8601String()]));
     Route::get('/public-barang', [BarangController::class, 'getBarangsPublic']);

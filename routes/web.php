@@ -93,6 +93,16 @@ Route::group(['middleware' => ['auth', 'akun.web']], function () {
         });
     });
 
+    // v1.15: pembayaran & tagihan milik gudang (mitra & laporan teknisi ditagih di web teknisi)
+    Route::controller(\App\Http\Controllers\PembayaranController::class)->middleware('izin:pembayaran.lihat')->group(function () {
+        Route::get('/admin/tagihan', 'tagihan')->name('tagihan.index');
+        Route::get('/admin/pembayaran/{pembayaran}/bukti', 'bukti')->whereNumber('pembayaran')->name('pembayaran.bukti');
+        Route::post('/admin/pembayaran/{jenis}/{id}', 'store')->whereIn('jenis', ['penjualan', 'pembelian', 'order'])->whereNumber('id')->name('pembayaran.store')->middleware('izin:pembayaran.catat');
+        Route::post('/admin/pembayaran/{pembayaran}/batal', 'batal')->whereNumber('pembayaran')->name('pembayaran.batal')->middleware('izin:pembayaran.batal');
+    });
+    Route::resource('/admin/kas-rekening', \App\Http\Controllers\KasRekeningController::class)->only(['index', 'store', 'update', 'destroy'])
+        ->parameters(['kas-rekening' => 'kas'])->middleware('izin:kas_rekening.kelola');
+
     // v1.8: stok rusak & second, barang hilang (panel gudang saja)
     Route::post('/admin/stok-kondisi', [\App\Http\Controllers\StokKondisiController::class, 'store'])->name('stok-kondisi.store')->middleware('izin:stok_kondisi.kelola');
     Route::put('/admin/stok-kondisi/harga/{barang}', [\App\Http\Controllers\StokKondisiController::class, 'hargaSecond'])->name('stok-kondisi.harga')->middleware('izin:stok_kondisi.kelola');
@@ -128,6 +138,12 @@ Route::group(['middleware' => ['auth', 'akun.web']], function () {
     // Pengaturan izin per role: khusus superadmin (tidak bisa didelegasikan, supaya tidak ada yang terkunci).
     Route::get('/admin/hak-akses', [HakAksesController::class, 'index'])->name('hak-akses.index')->middleware('role:superadmin');
     Route::put('/admin/hak-akses', [HakAksesController::class, 'update'])->name('hak-akses.update')->middleware('role:superadmin');
+    // v1.15: token API untuk web finance, khusus superadmin.
+    Route::controller(\App\Http\Controllers\IntegrasiFinanceController::class)->middleware('role:superadmin')->group(function () {
+        Route::get('/admin/integrasi-finance', 'index')->name('integrasi-finance.index');
+        Route::post('/admin/integrasi-finance', 'store')->name('integrasi-finance.store');
+        Route::post('/admin/integrasi-finance/{klien}/cabut', 'cabut')->whereNumber('klien')->name('integrasi-finance.cabut');
+    });
     // Kesehatan server: hanya-baca; bawaan hanya superadmin (izin server.kesehatan tidak diberikan ke role lain).
     Route::get('/admin/kesehatan-server', [\App\Http\Controllers\KesehatanServerController::class, 'index'])->name('kesehatan-server.index')->middleware('izin:server.kesehatan');
     Route::get('/admin/kesehatan-server/pasang-scheduler.sh', [\App\Http\Controllers\KesehatanServerController::class, 'skripScheduler'])->name('kesehatan-server.skrip-scheduler')->middleware('izin:server.kesehatan');

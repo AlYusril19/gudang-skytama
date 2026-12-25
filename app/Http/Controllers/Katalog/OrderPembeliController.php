@@ -45,11 +45,12 @@ class OrderPembeliController extends Controller
             'zona_id' => ['nullable', 'integer', Rule::exists('katalog_ongkir_zona', 'id')->where('aktif', true)],
             'kota' => 'required_without:zona_id|nullable|string|max:100',
             'pengiriman' => 'required|in:kurir,mandiri',
-            'metode_bayar' => ['required', Rule::in($mitra ? ['transfer', 'tempo'] : ['transfer'])],
+            'metode_bayar' => ['required', Rule::in([$mitra ? 'tempo' : 'transfer'])], // v1.15: mitra selalu ditagih lewat web teknisi
             'catatan' => 'nullable|string|max:1000',
         ], [
             'kota.required_without' => 'Pilih kota/zona pengiriman, atau tulis kota bila tidak ada di daftar.',
             'hp.regex' => 'Nomor HP/WA tidak valid.',
+            'metode_bayar.in' => 'Cara bayar berubah. Muat ulang halaman checkout, lalu kirim lagi.',
         ]);
 
         // Ongkir: zona terdaftar → tarif zona (kurir atau kirim mandiri); tidak terdaftar → dikonfirmasi admin.
@@ -65,6 +66,11 @@ class OrderPembeliController extends Controller
             $ongkir = (int) $zona->tarif_mandiri;
         } else {
             $ongkir = (int) $zona->tarif;
+        }
+        if ($mitra) {
+            // Mitra tanpa ongkir (lihat KatalogOrder::pakaiOngkir), jadi tidak ada yang perlu dikonfirmasi admin.
+            $ongkir = 0;
+            $pengiriman = $pengiriman === 'konfirmasi' ? 'kurir' : $pengiriman;
         }
 
         $keranjang = session(Katalog::KERANJANG, []);
@@ -191,7 +197,7 @@ class OrderPembeliController extends Controller
     {
         $order = $this->orderMilikPembeli($kode);
         abort_unless($order, 404);
-        if ($order->status === KatalogOrder::BATAL || $order->status_bayar === 'lunas') {
+        if ($order->status === KatalogOrder::BATAL || $order->status_bayar === 'lunas' || $order->ditagihTeknisi()) {
             return back()->with('error', 'Order ini tidak memerlukan bukti transfer.');
         }
         $request->validate(['bukti' => 'required|file|mimes:jpg,jpeg,png,pdf|max:2048']);

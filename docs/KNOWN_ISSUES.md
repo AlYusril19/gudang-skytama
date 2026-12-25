@@ -4,7 +4,7 @@ Daftar awal dicatat saat menyusun dokumentasi (v1.6.13), status diperbarui per v
 **✅ diperbaiki** · **⏳ menunggu persetujuan owner** (mengubah perilaku API untuk teknisi/billing —
 lihat [CHANGES_v1.7.md §B](CHANGES_v1.7.md#b-usulan-tahap-1-dan-keputusannya)) · tanpa tanda = **masih terbuka**.
 
-Masih terbuka: S8, B6, B7, B11, B17, B25 (B13 sengaja dibiarkan). Menambah temuan baru: lanjutkan nomor (S10, B18, N…), isi
+Masih terbuka: S8, B6, B7, B11, B17–B20, B24, B29 (B13 sengaja dibiarkan). Menambah temuan baru: lanjutkan nomor (S10, B18, N…), isi
 lokasi `File@method`, dan ubah status saat diperbaiki.
 Prioritas: 🔴 tinggi · 🟠 sedang · 🟡 rendah.
 
@@ -50,8 +50,13 @@ Prioritas: 🔴 tinggi · 🟠 sedang · 🟡 rendah.
 | B22 | ✅ | 🟡 | `AdminBerandaController@index` | `bulan`/`tahun` tidak divalidasi: `bulan=13` meloncat ke tahun berikutnya, `tahun=abc` error 500. **v1.8.1:** di luar rentang → bulan berjalan. | Angka bulan salah / halaman error |
 | B23 | ✅ | 🟡 | Dashboard Total Asset | Aset dihitung dari stok sekarang untuk bulan mana pun, jadi bulan lalu tidak punya acuan tetap. **v1.8.1:** kunci bulanan `aset_bulanan`, aset = stok normal saja. Bulan sebelum v1.8.1 belum punya kunci → tampil nilai saat ini dengan badge "Belum dikunci". | Tidak ada pembanding aset per bulan |
 | B24 |  | 🟡 | `admin/beranda.blade.php` (script `#reportChart`) | Kode ApexCharts tidak pernah tampil (elemen `#reportChart` tidak ada, data contoh `[110, 270, …]`). Dashboard memakai kartu angka, bukan grafik. Dibiarkan. | Tidak berdampak |
-| B25 |  | 🟠 | `Katalog::catatPenjualan` (v1.9) | Ongkir order katalog tidak masuk `penjualan.total_harga` (penjualan hanya berisi barang). Order mitra **bayar nanti** ditagih di teknisi dari data penjualan, jadi ongkirnya tidak ikut tertagih. **Keputusan owner 2026-12-14: ditagih manual dulu**; panel order menampilkan pengingat. Opsi otomatis (barang jasa "Ongkir" / field ongkir di tagihan teknisi) dibahas nanti. | Ongkir mitra tempo harus ditagih manual |
+| B25 | ✅ | 🟠 | Ongkir order katalog mitra (v1.9) | Ongkir tidak masuk `penjualan.total_harga`, jadi tidak ikut tertagih di teknisi (sejak 2026-12-14 ditagih manual). **Diputuskan owner 2026-12-24:** ongkir mitra pada kenyataannya tidak ada, jadi dinonaktifkan (v1.15): order mitra selalu ongkir 0. Ongkir tamu tidak berubah. Cara menghidupkannya lagi: [RANCANGAN_PEMBAYARAN.md §15](RANCANGAN_PEMBAYARAN.md#15-ongkir-mitra-nonaktif). | Tidak ada |
 | B26 | ✅ | 🟡 | `Katalog::dipesan` (v1.9) | Order berstatus `baru` menahan stok semu tanpa batas waktu sampai admin konfirmasi/batal. **Diperbaiki 2026-12-14 (permintaan owner):** command `katalog:batal-kedaluwarsa` (`Console/Commands/BatalOrderKatalogKedaluwarsa.php`, jadwal tiap jam) membatalkan order `baru` yang lebih dari `KATALOG_BATAL_HARI` hari (bawaan 3, 0 = nonaktif). Catatan admin diberi "Batal otomatis…"; halaman order pembeli menampilkan batas waktunya. | Stok katalog tertahan order lama |
+| B27 | ✅ | 🟡 | Order katalog mitra lama dengan transfer (sebelum v1.15) | Dikhawatirkan ikut ditagih di teknisi padahal sudah dibayar. **Owner memastikan 2026-12-23:** tidak ada order seperti itu. Pilihannya sudah dihapus untuk mitra (v1.15). | Tidak ada |
+| B28 | ✅ | 🟡 | teknisi, invoice barang ke customer non-mitra | API customer mengirim semua customer, jadi teknisi masih bisa menagih penjualan yang ditagih di gudang. **Diperbaiki 2026-12-24:** teknisi T4 (`teknisi-by-claude/docs/KEBUTUHAN-WEB-FINANCE.md`) dan field `ditagih_gudang` dari gudang, G1 ([§14](RANCANGAN_PEMBAYARAN.md#14-sisa-pekerjaan-untuk-menunjang-finance)). | Tagihan ganda; jangan buat invoice barang teknisi untuk customer non-mitra |
+| B29 |  | 🟡 | `PembelianController@update` | Pemilik transaksi tidak dicek, padahal `edit` mengeceknya. Ditemukan saat v1.15, tidak diubah. | User berizin edit bisa mengubah pembelian milik user lain lewat kiriman langsung |
+| B30 | ✅ | 🟠 | `PenjualanController@destroy` | Penjualan yang sudah masuk invoice teknisi masih bisa dihapus dari panel. **Diperbaiki 2026-12-25 (v1.15):** `Support/PemakaianPenjualan` membaca tabel `penjualan` teknisi dan menolak selama tagihannya belum dibatalkan. Sisa celah kecil: invoice dibuat tepat bersamaan dengan penghapusan; teknisi menampilkan peringatannya (T8). | Tidak ada |
+| B31 | ✅ | 🟡 | `Support/PemakaianUser` | Tidak memeriksa pencatat pembayaran. **Diperbaiki 2026-12-25 (v1.15):** pencatat/pembatal pembayaran dan pembuat/pencabut token finance ikut diperiksa. | Tidak ada |
 
 Catatan cek v1.8.1 (data clone): penjualan (customer terisi) dan perbaikan (`kegiatan='perbaikan'`, customer kosong)
 tidak tumpang-tindih; laporan mitra dengan customer ikut dihitung sebagai penjualan; pemasangan tidak masuk kartu mana pun.

@@ -67,7 +67,10 @@ class CustomerController extends Controller
     {
         $customer = Customer::findOrFail($id);
         $users = $this->pilihanMitra($customer->mitra_id);
-        return view('admin.customer_edit', compact('users', 'customer'));
+        // v1.15: ingatkan sebelum customer dihubungkan ke mitra (tagihannya pindah ke web teknisi)
+        $jumlahTagihanGudang = $customer->mitra_id ? 0
+            : \App\Support\Pembayaran::queryTagihan('penjualan')->where('penjualan.customer_id', $customer->id)->count();
+        return view('admin.customer_edit', compact('users', 'customer', 'jumlahTagihanGudang'));
     }
 
     /**

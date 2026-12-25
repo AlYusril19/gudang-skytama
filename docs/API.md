@@ -123,6 +123,7 @@ Kolom **Auth**: `—` = publik, `Bearer` = butuh token Sanctum.
 | 33 | GET | `/api/ping` | — | closure | **Baru v1.7** — cek koneksi |
 | 34 | GET | `/api/get-barang-second` | Bearer | `BarangController@getBarangsSecondApi` | **Baru v1.8** — barang yang punya stok second ([§15](#15-kondisi-barang-v18)) |
 | 35 | GET | `/api/get-user-mitra` | Bearer | `UserController@apiUserMitra` | **Baru v1.9.2** — semua akun role mitra ([§7.8](#78-get-apiget-user-mitra-v192)); token mitra → 403 |
+| 36 | GET | `/api/finance/v1/*` | Token finance | `Api\FinanceController` | **Baru v1.15** — tagihan & pembayaran milik gudang, hanya baca. Kontrak: [API-FINANCE-V1.md](API-FINANCE-V1.md). Token Sanctum tidak berlaku di sini |
 
 Sejak v1.8, `POST /api/penjualan` dan `POST /api/pembelian` menerima field opsional `barang.*.kondisi`
 (lihat [§15](#15-kondisi-barang-v18)). Kiriman tanpa kondisi berperilaku persis seperti sebelumnya.
@@ -633,7 +634,13 @@ tertentu, beserta detail barang dan kategori. Dipakai untuk menampilkan riwayat 
 | `bulan` | ya (praktis) | `12` |
 | `tahun` | ya (praktis) | `2026` |
 
-Tanpa `bulan`/`tahun` hasilnya array kosong. Respons: array dengan struktur seperti 8.3.
+Tanpa `bulan`/`tahun` hasilnya array kosong. Respons: array dengan struktur seperti 8.3, ditambah satu field:
+
+| Field | Isi |
+|---|---|
+| `ditagih_gudang` | `true` = tagihannya milik gudang, jangan ditagih di teknisi: customernya bukan mitra, atau uangnya sudah diterima gudang sebelum customernya menjadi mitra. `false` = ditagih di web teknisi. Aturannya `Support/Pembayaran::queryTagihan` |
+
+Field ini ditambahkan 2026-12-24 dengan izin owner (G1). Field lain tidak berubah.
 
 ---
 

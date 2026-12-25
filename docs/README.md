@@ -15,6 +15,8 @@ Setiap fakta punya satu dokumen sumber. Bila mengubah kode, perbarui dokumen sum
 | [../CLAUDE.md](../CLAUDE.md) | Aturan owner, pola kode, cara uji, dokumen wajib diperbarui | Panduan kerja |
 | [CODE_MAP.md](CODE_MAP.md) | Fitur → rute/controller/view/model/izin; endpoint → pemakai (teknisi/billing); resep perubahan | Peta kode |
 | [API.md](API.md) | Kontrak 33 endpoint REST: autentikasi, parameter, contoh request/response, format error | Referensi |
+| [API-FINANCE-V1.md](API-FINANCE-V1.md) | Kontrak API baca untuk web finance (v1.15) | Referensi |
+| [RANCANGAN_PEMBAYARAN.md](RANCANGAN_PEMBAYARAN.md) | Keputusan & rancangan pembayaran gudang, urutan deploy v1.15, sisa pekerjaan untuk finance (§14) | Riwayat |
 | [WEB_ROUTES.md](WEB_ROUTES.md) | Rute panel, endpoint AJAX internal, pencarian & paginasi, perilaku tiap fitur | Referensi |
 | [DATABASE.md](DATABASE.md) | ERD, kolom tiap tabel, index, relasi model, seeder | Referensi |
 | [HAK_AKSES.md](HAK_AKSES.md) | Katalog izin & bawaan per role, menu, login web, profil user | Referensi |

@@ -21,6 +21,7 @@ app/
   Console/Commands/PruneIdleTokens.php   token:prune-idle (jadwal 02:30 di Console/Kernel.php)
   Console/Commands/KunciAsetBulanan.php  aset:kunci (jadwal harian 00:05, sekali per periode)
   Console/Commands/BatalOrderKatalogKedaluwarsa.php  katalog:batal-kedaluwarsa (jadwal tiap jam)
+  Console/Commands/CekFinance.php        finance:cek [--dari= --sampai=] (ringkasan vs daftar API finance, hanya baca; exit 1 bila berbeda)
   Console/Commands/CekServer.php         server:cek [--online] (kesehatan server; exit 1 bila ada yang gagal)
   Helpers/helpers.php                    formatRupiah(), sendTelegramMessage()  (autoload composer "files")
   Http/Controllers/                      satu controller per fitur; method *Api = endpoint API
@@ -67,6 +68,9 @@ Kolom **Izin** = kode di middleware `izin:`; superadmin selalu lolos.
 | Hak akses role | `/admin/hak-akses` (`hak-akses.index/update`) | `HakAksesController` | `admin/hak-akses` | `permissions`, `role_permissions` | `role:superadmin` saja |
 | Profil sendiri | `/profil`, `/profil/password`, `/profil/foto` (`profil.*`) | `ProfilController` | `profil/edit` | `User` | login |
 | Order katalog online (v1.9) | `/admin/order` (`katalog-order.*`) | `KatalogOrderController` (konfirmasi lewat `Support/Katalog::catatPenjualan`) | `katalog_admin/order_index`, `order_show` | `KatalogOrder`, `KatalogOrderBarang` → `Penjualan` | `order.lihat` / `order.kelola` |
+| Pembayaran & Tagihan Gudang (v1.15) | `/admin/tagihan` (`tagihan.index`), `/admin/pembayaran/*` (`pembayaran.store/batal/bukti`) | `PembayaranController` → `Support/Pembayaran` | `pembayaran/_kartu` (dipakai detail penjualan, pembelian, order), `pembayaran/tagihan` | `PembayaranTransaksi`, `KasRekening` | `pembayaran.lihat` / `.catat` / `.batal` |
+| Kas & Rekening (v1.15) | `/admin/kas-rekening` (`kas-rekening.*`) | `KasRekeningController` | `pembayaran/kas_rekening` | `KasRekening` | `kas_rekening.kelola` |
+| Integrasi Finance (v1.15) | `/admin/integrasi-finance` (`integrasi-finance.*`) | `IntegrasiFinanceController` | `admin/integrasi_finance` | `KlienFinance` | `role:superadmin` |
 | Setting katalog (v1.9) | `/admin/katalog-setting` (`katalog-setting.*`) | `KatalogSettingController` | `katalog_admin/setting` | `KatalogOngkirZona`, `KatalogDiskonMitra`, settings `katalog_*` | `katalog.atur` |
 | Pesan pribadi (v1.10) | `/pesan` (`pesan.*`) | `PesanController` → `Support/PesanPribadi` | `pesan/index`, `pesan/_avatar` | `PesanPercakapan`, `Pesan` (isi `encrypted`) | login web (peserta saja) |
 | Diskusi data (v1.10) | `/komentar/{jenis}/{id}` (`komentar.*`) | `KomentarController` → `Support/Diskusi` | `komentar/_tombol` (tombol diskusi di kolom Aksi) + `komentar/_modal` (popup, muat/kirim lewat JSON) + `_gaya_tabel`, dipakai daftar penjualan/pembelian/pengajuan (controller eager-load `komentar.user`) dan daftar barang — v1.14; `komentar/_aset` = gaya + skrip `window.Diskusi.siapkan()`, `komentar/_utas` (di-include `barang/show_barang`, `penjualan/show_penjualan`, `pembelian/show_pembelian`, `pengajuan/show` — v1.14), `komentar/show` | `Komentar`, `komentar_mention` | izin melihat data (`Diskusi::JENIS`) |
@@ -97,7 +101,8 @@ Detail perilaku tiap fitur: [WEB_ROUTES.md §6](WEB_ROUTES.md#6-perilaku-fitur-d
 | `HakAksesGudang` | `Support/HakAksesGudang.php` | `IZIN` (katalog), `BAWAAN` (peta awal, jangan diubah), `boleh()`, `diberikanKeRole()` (izin yang dicentang saja, tanpa jalur superadmin — untuk menu khusus role), `bolehMasukWeb()`, `akunAktif()`, `halamanAwal()`, `simpan()`, `sinkronKatalog()` |
 | `DataTeknisi` | `Support/DataTeknisi.php` | Baca DB teknisi (koneksi `teknisi`, env `TEKNISI_DB_DATABASE`); tidak diatur/gagal = alasan penolakan. `pemakaianKolom()` mencari kolom berisi id di semua tabel teknisi |
 | `PemakaianCustomer` | `Support/PemakaianCustomer.php` | Alasan customer tidak boleh dihapus: penjualan, akun mitra, 5 tabel teknisi |
-| `PemakaianUser` | `Support/PemakaianUser.php` | Alasan user tidak boleh dihapus: penjualan/pembelian/customer/absensi gudang, `users` cermin teknisi, kolom teknisi `user_id`/`teknisi_id`/`mitra_id`/`pengirim_id`/`*_oleh` |
+| `PemakaianPenjualan` | `Support/PemakaianPenjualan.php` | v1.15: alasan penjualan tidak boleh dihapus dari panel: masih ada di tagihan teknisi (tabel `penjualan` teknisi) |
+| `PemakaianUser` | `Support/PemakaianUser.php` | Alasan user tidak boleh dihapus: penjualan/pembelian/customer/absensi gudang, pencatat pembayaran & token finance (v1.15), `users` cermin teknisi, kolom teknisi `user_id`/`teknisi_id`/`mitra_id`/`pengirim_id`/`*_oleh` |
 | `RecordsOncePerLaporan` | `Http/Controllers/Concerns/RecordsOncePerLaporan.php` | `kunciBarang()` (lock baris barang urut id), `isiSama()` (bandingkan jumlah per barang + kondisi, v1.8) |
 | `KondisiStok` | `Support/KondisiStok.php` | v1.8: kondisi `normal`/`second`/`rusak` → kolom stok (`kolom()`), `normalisasi()` (kosong = normal), `hargaJual()` (harga second), katalog `JENIS` mutasi, `catat()` / `batalkan()` mutasi dengan cek stok asal |
 | Sidebar menu | `resources/views/layouts/partials/menu_sidebar.blade.php` | Satu menu untuk semua role, di-`@include` oleh `app_sneat` dan `app_sneat_client`. Kelompok: Gudang, Transaksi, Master Data, Pengaturan, Akun; item & judul kelompok disembunyikan per izin. Menu baru → tambah di sini saja |
@@ -106,6 +111,8 @@ Detail perilaku tiap fitur: [WEB_ROUTES.md §6](WEB_ROUTES.md#6-perilaku-fitur-d
 | Pembersih token | `Console/Commands/PruneIdleTokens.php` | `token:prune-idle {--days=} {--dry-run}` |
 | Aset & kerugian | `Support/AsetGudang.php` | v1.8.1: `hitung($awalBulan)` (aset stok normal, rusak, hilang bulan itu), `kunci($awalBulan)` (simpan ke `aset_bulanan` bila belum ada) |
 | Katalog | `Support/Katalog.php` | v1.9: `mitra()` (guard `katalog`), `dipesan()` (stok semu = order baru), `tersedia()`, `labelStok()`, `diskonUntuk()`/`harga()`, `buatKode()`, `normalisasiHp()`, `linkWa()`, `kabariAdmin()` (Telegram), `catatPenjualan()` (order → penjualan, kunci barang) |
+| Pembayaran | `Support/Pembayaran.php` | v1.15: `queryTagihan()` = satu-satunya aturan transaksi milik gudang (dipakai panel dan API), `untuk()`/`untukBanyak()` (ringkasan; null = ditagih teknisi), `catat()`, `batalkan()`, `hubungkanOrder()`, `pastikanTanpaUang()` (jaga hapus/batal), `sinkron()`. Ditolak → `Exceptions/PembayaranDitolak` |
+| API finance | `Support/ApiFinance.php`, `Middleware/TokenFinance.php` | v1.15: bentuk data + kursor, `ringkasan()`; token klien, IP, HTTPS |
 | Diskusi | `Support/Diskusi.php` | v1.10: `JENIS` (data yang bisa didiskusikan + izin melihatnya), `petaMorph()` (dipasang di `AppServiceProvider`), `bolehLihat()`, `idPelihat()`, `utas()`, `kirim()` (mention + notifikasi + Telegram), `hapus()`, `kandidatMention()`; v1.14: `tagCepat()` (pembuat + admin), `kirimPrivat()` (lanjut ke pesan pribadi), `akses` per baris di `JENIS`, `lupakanMemo()` (test) |
 | Panduan | `Support/Panduan.php` | v1.11: `roleBisaPanel()`, `berlakuUntukRole()` (izin / izin_semua / untuk), `teks()` (`**tebal**` → `<strong>`, sisanya di-escape), `susun()` (topik per kategori + role + tautan) |
 | PesanPribadi | `Support/PesanPribadi.php` | v1.10: `kontak()`, `bolehDihubungi()`, `percakapan()`, `badge()` (memo per request, aman bila tabel belum ada), `daftar()`, `kirim()`, `tandaiDibaca()`, `format()`; v1.14: `isiHtml()` (escape lalu tautan panel relatif `/admin/…`, `/komentar/…` jadi link; JS `isiTeks` di `pesan/index` sama) |
@@ -146,6 +153,7 @@ memberi respons yang sama**. Kontrak lengkap: [API.md](API.md).
 | `GET /api/get-barang/{id}`, `/get-stok-minim`, `/get-kategori`, `/get-supplier` | `BarangController`, `KategoriController`, `SupplierController` | | | baru v1.7, belum dipakai |
 | `GET /api/public-barang`, `/api/ping` | `BarangController@getBarangsPublic`, closure | | | publik |
 | `GET /api/barangs` (di web.php) | `BarangController@getBarangs` | | | `auth:web,sanctum` |
+| `GET /api/finance/v1/*` | `Api\FinanceController` | | | v1.15; untuk web finance (belum dibuat). Token sendiri (`KlienFinance`), bukan Sanctum. [API-FINANCE-V1.md](API-FINANCE-V1.md) |
 
 Di sisi pemakai: teknisi memanggil lewat `ApiResponse` (`app/Helpers/helpers.php`), base URL
 `config('api.base_url')` = env `APP_URL_API`; billing lewat `App\Services\Auth\ApiAuthService`.

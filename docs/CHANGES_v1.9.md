@@ -68,7 +68,8 @@ Tidak ada perubahan API. Order mitra yang dikonfirmasi menjadi penjualan biasa k
 muncul di `GET /api/get-penjualan-mitra/{customer_id}` dan tagihan portal mitra teknisi tanpa perubahan kode.
 
 **Catatan:** ongkir **tidak** masuk `penjualan.total_harga` (penjualan hanya berisi barang). Ongkir order
-mitra bayar-nanti **ditagih manual** (keputusan owner 2026-12-14); detail order di panel menampilkan pengingatnya (lihat [KNOWN_ISSUES](KNOWN_ISSUES.md) B25).
+mitra bayar-nanti **ditagih manual** (keputusan owner 2026-12-14; lihat [KNOWN_ISSUES](KNOWN_ISSUES.md) B25).
+**Sejak v1.15:** ongkir mitra dinonaktifkan ([RANCANGAN_PEMBAYARAN.md §15](RANCANGAN_PEMBAYARAN.md#15-ongkir-mitra-nonaktif)).
 
 ## E. Hasil uji (clone `gudang_skytama_by_claude`, server :8097, 2026-12-14)
 

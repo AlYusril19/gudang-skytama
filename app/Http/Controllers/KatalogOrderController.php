@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\PembayaranDitolak;
 use App\Models\Customer;
 use App\Models\KatalogOrder;
 use App\Support\Katalog;
+use App\Support\Pembayaran;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -79,7 +81,12 @@ class KatalogOrderController extends Controller
                         // customer baru dari order mitra langsung terhubung ke akun mitranya
                         'mitra_id' => $order->user_id && ! Customer::where('mitra_id', $order->user_id)->exists() ? $order->user_id : null,
                     ]);
-                if (array_key_exists('ongkir', $data) && $data['ongkir'] !== null) {
+                if ($customer->mitra_id && Pembayaran::dibayarTerkunci($order) !== 0) {
+                    throw new RuntimeException('Order tamu ini sudah dibayar di gudang, jadi tidak bisa dicatat ke customer mitra (mitra ditagih lewat web teknisi). Pilih customer lain.');
+                }
+                if ($customer->mitra_id || $order->ditagihTeknisi()) {
+                    $order->ongkir = 0; // mitra tanpa ongkir, termasuk order tamu yang dicatat ke customer mitra
+                } elseif (array_key_exists('ongkir', $data) && $data['ongkir'] !== null) {
                     $order->ongkir = $data['ongkir'];
                 }
 
@@ -92,6 +99,8 @@ class KatalogOrderController extends Controller
                     'diproses_oleh' => $request->user()->id,
                     'dikonfirmasi_pada' => now(),
                 ])->save();
+                $order->setRelation('customer', $customer);
+                Pembayaran::hubungkanOrder($order, $penjualan); // v1.15: pembayaran tamu ikut, tidak dicatat ulang
             });
         } catch (RuntimeException $e) {
             return back()->withInput()->with('error', $e->getMessage());
@@ -122,32 +131,47 @@ class KatalogOrderController extends Controller
     public function batal(Request $request, KatalogOrder $order)
     {
         $alasan = $request->validate(['alasan' => 'required|string|max:500'])['alasan'];
-        if (! $order->bolehBatal()) {
-            return back()->with('error', $order->penjualan_id
-                ? 'Order sudah menjadi penjualan. Hapus dulu penjualannya di menu Penjualan (stok kembali), lalu batalkan order.'
-                : 'Order ini tidak bisa dibatalkan.');
+        try {
+            DB::transaction(function () use ($order, $alasan, $request) {
+                $order = KatalogOrder::whereKey($order->id)->lockForUpdate()->first();
+                if (! $order->bolehBatal()) {
+                    throw new PembayaranDitolak($order->penjualan_id
+                        ? 'Order sudah menjadi penjualan. Hapus dulu penjualannya di menu Penjualan (stok kembali), lalu batalkan order.'
+                        : 'Order ini tidak bisa dibatalkan.');
+                }
+                Pembayaran::pastikanTanpaUang($order, 'dibatalkan'); // v1.15
+                $order->update([
+                    'status' => KatalogOrder::BATAL,
+                    'dibatalkan_pada' => now(),
+                    'diproses_oleh' => $request->user()->id,
+                    'catatan_admin' => trim(($order->catatan_admin ? $order->catatan_admin . "\n" : '') . 'Batal: ' . $alasan),
+                ]);
+            });
+        } catch (PembayaranDitolak $e) {
+            return back()->with('error', $e->getMessage());
         }
-        $order->update([
-            'status' => KatalogOrder::BATAL,
-            'dibatalkan_pada' => now(),
-            'diproses_oleh' => $request->user()->id,
-            'catatan_admin' => trim(($order->catatan_admin ? $order->catatan_admin . "\n" : '') . 'Batal: ' . $alasan),
-        ]);
 
         return back()->with('success', 'Order dibatalkan. Stok yang ditahan order ini kembali tersedia di katalog.');
     }
 
-    /** Ubah ongkir, status bayar, dan catatan admin. */
+    /** Ubah ongkir dan catatan admin. Sejak v1.15 status bayar mengikuti pembayaran yang dicatat. */
     public function update(Request $request, KatalogOrder $order)
     {
         $data = $request->validate([
             'ongkir' => 'nullable|integer|min:0',
-            'status_bayar' => 'required|in:belum,lunas',
             'catatan_admin' => 'nullable|string|max:2000',
         ]);
-        $order->fill($data);
-        $order->total = (int) $order->subtotal + (int) $order->ongkir;
-        $order->save();
+        DB::transaction(function () use ($order, $data) {
+            $penjualan = $order->penjualan_id ? \App\Models\Penjualan::lockForUpdate()->find($order->penjualan_id) : null;
+            $order = KatalogOrder::whereKey($order->id)->lockForUpdate()->first();
+            if ($order->ditagihTeknisi()) {
+                unset($data['ongkir']); // mitra tanpa ongkir; nilai order lama tidak diubah diam-diam
+            }
+            $order->fill($data);
+            $order->total = (int) $order->subtotal + (int) $order->ongkir;
+            $order->save();
+            Pembayaran::sinkron($penjualan, $order);
+        });
 
         return back()->with('success', 'Order diperbarui.');
     }

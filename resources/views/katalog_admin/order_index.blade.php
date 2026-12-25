@@ -31,8 +31,8 @@
                         <td>{{ $o->nama }}@if ($o->perusahaan)<br><small class="text-muted">{{ $o->perusahaan }}</small>@endif
                             <br><span class="badge bg-label-{{ $o->user_id ? 'primary' : 'secondary' }}">{{ $o->user_id ? 'Mitra' : 'Tamu' }}</span></td>
                         <td>{{ $o->barang_count }}</td>
-                        <td>{{ formatRupiah($o->total) }}@if ($o->ongkir === null)<br><small class="text-warning">+ ongkir belum diisi</small>@endif</td>
-                        <td>@if ($o->metode_bayar === 'tempo')<span class="badge bg-label-info">Tempo</span>
+                        <td>{{ formatRupiah($o->total) }}@if ($o->ongkir === null && ! $o->user_id)<br><small class="text-warning">+ ongkir belum diisi</small>@endif</td>
+                        <td>@if ($o->user_id || $o->metode_bayar === 'tempo')<span class="badge bg-label-info">Di web teknisi</span>
                             @elseif ($o->status_bayar === 'lunas')<span class="badge bg-label-success">Lunas</span>
                             @else<span class="badge bg-label-warning">Belum</span>@if ($o->bukti_bayar) <i class="bx bx-paperclip" title="Ada bukti transfer"></i>@endif
                             @endif</td>

@@ -67,7 +67,12 @@
                                     <span class="text-muted">—</span>
                                 @endif
                             </td>
-                            <td class="text-end fw-semibold">{{ formatRupiah($p->total_harga) }}</td>
+                            <td class="text-end fw-semibold">{{ formatRupiah($p->total_harga) }}
+                                @if ($bayar !== null)
+                                    @php([$labelBayar, $warnaBayar] = isset($bayar[$p->id]) ? \App\Support\Pembayaran::STATUS[$bayar[$p->id]['status']] : ['Di web teknisi', 'secondary'])
+                                    <br><span class="badge bg-label-{{ $warnaBayar }}">{{ $labelBayar }}</span>
+                                @endif
+                            </td>
                             <td class="text-center">
                               <div class="aksi-grup">
                                 @include('komentar._tombol', ['jenis' => 'pembelian', 'subjek' => $p, 'komentar' => $p->komentar, 'detail' => $detail])

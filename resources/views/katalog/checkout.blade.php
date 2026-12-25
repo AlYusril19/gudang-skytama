@@ -49,7 +49,7 @@
                         </select>
                         <div id="kotaLain" class="mb-2">
                             <input type="text" class="form-control" name="kota" maxlength="100" placeholder="Tulis kota/kabupaten tujuan" value="{{ old('kota') }}">
-                            <div class="form-text">Ongkir akan dikonfirmasi admin lewat WhatsApp.</div>
+                            @unless ($mitra)<div class="form-text">Ongkir akan dikonfirmasi admin lewat WhatsApp.</div>@endunless
                         </div>
                         <div id="pilihKirim">
                             <div class="form-check border rounded-3 py-3 pe-3 ps-5 mb-2">
@@ -68,15 +68,12 @@
                 <div class="card mb-3">
                     <div class="card-header"><h6 class="mb-0">Pembayaran</h6></div>
                     <div class="card-body">
-                        <div class="form-check border rounded-3 py-3 pe-3 ps-5 mb-2">
-                            <input class="form-check-input" type="radio" name="metode_bayar" value="transfer" id="bayarTransfer" @checked(old('metode_bayar', 'transfer') === 'transfer')>
-                            <label class="form-check-label" for="bayarTransfer">Transfer bank <span class="small text-muted">(rekening tampil setelah order dibuat)</span></label>
-                        </div>
+                        {{-- v1.15: satu cara bayar per jenis pembeli; mitra selalu ditagih lewat portal mitra (web teknisi) --}}
+                        <input type="hidden" name="metode_bayar" value="{{ $mitra ? 'tempo' : 'transfer' }}">
                         @if ($mitra)
-                            <div class="form-check border rounded-3 py-3 pe-3 ps-5">
-                                <input class="form-check-input" type="radio" name="metode_bayar" value="tempo" id="bayarTempo" @checked(old('metode_bayar') === 'tempo')>
-                                <label class="form-check-label" for="bayarTempo">Bayar nanti <span class="small text-muted">(ditagih lewat portal mitra seperti biasa)</span></label>
-                            </div>
+                            <p class="mb-0"><b>Masuk tagihan bulanan.</b> Tagihannya muncul di portal mitra setelah order dikonfirmasi.</p>
+                        @else
+                            <p class="mb-0"><b>Transfer bank.</b> Nomor rekening tampil setelah order dibuat.</p>
                         @endif
                         <label class="form-label mt-3" for="catatan">Catatan untuk admin</label>
                         <textarea class="form-control" id="catatan" name="catatan" rows="2" maxlength="1000">{{ old('catatan') }}</textarea>
@@ -95,7 +92,8 @@
                     </ul>
                     <div class="card-body">
                         <div class="d-flex justify-content-between"><span>Subtotal</span><span>{{ formatRupiah($subtotal) }}</span></div>
-                        <div class="d-flex justify-content-between"><span>Ongkir</span><span id="ringkasOngkir">—</span></div>
+                        {{-- Mitra tanpa ongkir: KatalogOrder::pakaiOngkir --}}
+                        @unless ($mitra)<div class="d-flex justify-content-between"><span>Ongkir</span><span id="ringkasOngkir">—</span></div>@endunless
                         <hr>
                         <div class="d-flex justify-content-between fs-5 fw-bold"><span>Total</span><span class="kt-harga" id="ringkasTotal">{{ formatRupiah($subtotal) }}</span></div>
                         <button class="btn btn-primary w-100 mt-3 d-none d-md-block kt-tombol-order">Buat order</button>
@@ -119,6 +117,7 @@
 (function () {
     const subtotal = {{ (int) $subtotal }};
     const rp = n => 'Rp ' + n.toLocaleString('id-ID');
+    const tanpaOngkir = @json((bool) $mitra);
     const zona = document.getElementById('zona_id');
     function hitung() {
         const opt = zona.selectedOptions[0];
@@ -131,11 +130,14 @@
             document.getElementById('opsiMandiri').style.display = mandiri ? '' : 'none';
             if (!mandiri && document.getElementById('kirimMandiri').checked) document.getElementById('kirimKurir').checked = true;
             const tk = parseInt(opt.dataset.tarif), tm = parseInt(opt.dataset.tarifMandiri);
-            document.getElementById('tarifKurir').textContent = rp(tk);
-            document.getElementById('tarifMandiri').textContent = tm > 0 ? rp(tm) : 'Gratis';
+            if (!tanpaOngkir) {
+                document.getElementById('tarifKurir').textContent = rp(tk);
+                document.getElementById('tarifMandiri').textContent = tm > 0 ? rp(tm) : 'Gratis';
+            }
             document.getElementById('estimasi').textContent = opt.dataset.estimasi ? 'Estimasi ' + opt.dataset.estimasi : '';
             ongkir = document.getElementById('kirimMandiri').checked ? tm : tk;
         }
+        if (tanpaOngkir) return; // total = subtotal, sudah diisi server
         document.getElementById('ringkasOngkir').textContent = ongkir === null ? 'dikonfirmasi admin' : (ongkir > 0 ? rp(ongkir) : 'Gratis');
         const teksTotal = rp(subtotal + (ongkir || 0)) + (ongkir === null ? ' + ongkir' : '');
         document.getElementById('ringkasTotal').textContent = teksTotal;

@@ -245,6 +245,31 @@ dari `penjualan`/`pembelian` supaya API, dashboard, dan aset tidak melihat trans
 
 Index (`status`, `jenis`), (`user_id`, `status`).
 
+### `kas_rekening` (v1.15)
+Kas tunai dan rekening bank perusahaan. Migrasi `2026_12_23_000001_create_pembayaran_tables` (isi awal Cash Finance, Kas
+Brankas). `nama`, `jenis` (`bank`/`tunai`), `nama_bank`, `kode_bank`, `nomor_rekening`, `atas_nama`, `aktif`, `urutan`.
+
+### `pembayaran_transaksi` (v1.15)
+Satu baris = satu kali uang berpindah. Tidak diedit dan tidak dihapus; salah catat → `status=dibatalkan`.
+Tanpa FK cascade, jadi riwayat tetap ada walau transaksinya dihapus.
+
+| Kolom | Keterangan |
+|---|---|
+| kunci_kirim | uuid unik per form (kirim dua kali = satu baris) |
+| jenis_transaksi, transaksi_id | `penjualan`/`pembelian` + id; id null selama order katalog belum dikonfirmasi |
+| katalog_order_id | order asal bila ada |
+| arah, jenis | `masuk`/`keluar`; `bayar`/`pengembalian` |
+| metode, kas_rekening_id | `tunai`/`transfer`; kas atau rekening kita |
+| pihak_* | nama, bank, rekening, atas nama pembeli/supplier |
+| waktu_bayar, nominal, nomor_referensi, bukti, catatan | bukti di disk `local`, folder `pembayaran_bukti` |
+| label_transaksi, total_transaksi | salinan saat dicatat |
+| status, dicatat_oleh, dibatalkan_oleh, dibatalkan_pada, alasan_batal | `sah`/`dibatalkan` |
+
+Status bayar dihitung (`Support/Pembayaran`), tidak disimpan. Setting `pembayaran_mulai` = batas "tidak dicatat".
+
+### `klien_finance`, `log_api_finance` (v1.15)
+Token API finance (`token_hash` sha256, `ip_diizinkan`, `aktif`, `terakhir_dipakai`) dan catatan tiap tarikan.
+
 ### `katalog_ongkir_zona` (v1.9)
 Zona ongkir katalog. Migrasi `2026_12_17_000001_create_katalog_tables`. `nama` (unik), `tarif` (kurir),
 `estimasi`, `kirim_mandiri` (bool), `tarif_mandiri`, `aktif` (bool).
@@ -263,7 +288,7 @@ Zona ongkir katalog. Migrasi `2026_12_17_000001_create_katalog_tables`. `nama` (
 | nama, perusahaan, hp, alamat | data pembeli (hp disimpan hanya angka, awalan 0) |
 | zona_id, kota | FK zona (`SET NULL`) + salinan nama kota |
 | pengiriman | `kurir` / `mandiri` / `konfirmasi` |
-| ongkir | decimal, null = belum ditentukan admin |
+| ongkir | decimal, null = belum ditentukan admin; order mitra selalu 0 (v1.15) |
 | subtotal, total_diskon, total | total = subtotal + ongkir |
 | metode_bayar, status_bayar | `transfer`/`tempo`; `belum`/`lunas` |
 | bukti_bayar | path disk `local` (privat) |
@@ -391,6 +416,7 @@ Migrasi `2026_12_13_000001_add_performance_indexes` (hanya menambah index):
 | `KatalogOrder` | katalog_order | barang (hasMany KatalogOrderBarang), user, customer, penjualan, zona, pemroses (v1.9) |
 | `KatalogOrderBarang` | katalog_order_barang | order, barang (v1.9) |
 | `PengajuanTransaksi` | pengajuan_transaksi | user (pengaju), pemroses; cast `data` array (v1.13) |
+| `KasRekening`, `PembayaranTransaksi`, `KlienFinance` | kas_rekening, pembayaran_transaksi, klien_finance | `pembayaran()`; `rekening`, `pencatat`, `pembatal` (v1.15) |
 | `KatalogOngkirZona` | katalog_ongkir_zona | scope `aktif()` (v1.9) |
 | `KatalogDiskonMitra` | katalog_diskon_mitra | user (v1.9) |
 | `Absensi` | absensi | `user()` belongsTo, `logs()` hasMany |

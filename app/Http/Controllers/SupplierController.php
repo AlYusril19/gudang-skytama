@@ -96,6 +96,10 @@ class SupplierController extends Controller
     public function destroy(string $id)
     {
         $suppliers = Supplier::findOrFail($id);
+        // v1.15: pembelian ikut terhapus (FK cascade), jadi tolak bila sudah ada uang yang tercatat.
+        if (\App\Support\Pembayaran::queryTagihan('pembelian')->where('pembelian.supplier_id', $id)->havingRaw('t_dibayar <> 0')->exists()) {
+            return redirect()->back()->with('error', "Supplier {$suppliers->nama} tidak bisa dihapus karena pembeliannya sudah punya pembayaran.");
+        }
         $suppliers->delete();
 
         return redirect()->route('supplier.index')->with('success', 'Supplier berhasil dihapus');

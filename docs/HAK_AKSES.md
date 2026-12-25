@@ -74,6 +74,10 @@ Kolom "bawaan" = hasil migration = akses lama (`role:admin,superadmin` untuk pan
 | `penjualan.ajukan` | `pengajuan.create/store/edit/update/batal` jenis penjualan, `/get-harga-jual`, `/get-stok/{id}` (v1.13) | | ✔*** | | | |
 | `pembelian.ajukan` | `pengajuan.*` jenis pembelian, `pembelian.getHargaBeli` (v1.13) | | ✔*** | | | |
 | `transaksi.setujui` | `pengajuan.index/show` semua, `pengajuan.setujui/tolak` (v1.13) | ✔*** | | | | |
+| `pembayaran.lihat` | `tagihan.index`, `pembayaran.bukti`, kartu Pembayaran, status bayar di daftar (v1.15) | ✔**** | | | | |
+| `pembayaran.catat` | `pembayaran.store` (v1.15; butuh juga `pembayaran.lihat`) | ✔**** | | | | |
+| `pembayaran.batal` | `pembayaran.batal` (v1.15; butuh juga `pembayaran.lihat`) | | | | | |
+| `kas_rekening.kelola` | `kas-rekening.*` (v1.15) | | | | | |
 
 \* v1.8: diberikan ke admin oleh migration `2026_12_15_000002_add_izin_kondisi_stok` (keputusan owner), bukan lewat
 `BAWAAN` (yang tidak boleh diubah).
@@ -84,6 +88,8 @@ Kolom "bawaan" = hasil migration = akses lama (`role:admin,superadmin` untuk pan
 `barang.lihat`, `pembelian.lihat`, `penjualan.lihat`, `barang_masuk.lihat`, `barang_keluar.lihat`, `customer.kelola`,
 `supplier.kelola`, `stok_kondisi.lihat`, `barang_hilang.lihat`, `order.lihat` (tanpa izin kelola transaksi, barang,
 user, setting). Migration hanya menambah; `down()` hanya menghapus tiga izin baru.
+
+\*\*\*\* v1.15: migration `2026_12_23_000002_add_izin_pembayaran`. Yang kosong hanya superadmin.
 
 **Operator & pengajuan (v1.13).** Operator tidak mencatat penjualan/pembelian langsung. Pengajuan disimpan di
 `pengajuan_transaksi`; stok baru berubah saat penyetuju (`transaksi.setujui`) menekan Setujui
@@ -117,6 +123,9 @@ Logo E-Gudang mengarah ke `HakAksesGudang::halamanAwal()` (cadangan: Profil), bu
 - **Account Settings → Hak Akses Role** (hanya superadmin).
 - **Kondisi Stok → Stok Rusak & Second / Barang Hilang** (v1.8; izin `stok_kondisi.lihat` / `barang_hilang.lihat`).
 - **Katalog Online → Order Masuk / Setting Katalog / Buka Katalog** (v1.9; izin `order.lihat` / `katalog.atur`).
+
+- **Transaksi → Tagihan Gudang** (`pembayaran.lihat`), **Master Data → Kas & Rekening** (`kas_rekening.kelola`),
+  **Pengaturan → Integrasi Finance** (hanya superadmin) — v1.15.
 
 - **Akun → Pesan** (badge belum dibaca) dan **Akun → Notifikasi** (v1.10): semua user yang login web, tanpa izin.
   Ikon pesan + lonceng juga ada di navbar. Diskusi data tidak punya izin sendiri: ikut izin melihat datanya

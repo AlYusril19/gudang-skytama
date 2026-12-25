@@ -217,6 +217,14 @@ dan dibatalkan berdasarkan nilai ini.
 3. Aplikasi teknisi memanggil `POST /api/send-message` dengan `chat_id` (mis. `users.id_telegram` dari
    `GET /api/get-user-admin`) — pesan dikirim dengan `parse_mode=HTML`.
 
+### 6.5 Pembayaran dan web finance (v1.15)
+
+- Gudang mencatat uang hanya untuk tagihannya sendiri: penjualan non-mitra, order katalog tamu, dan pembelian supplier. Penjualan
+  ke mitra dan barang laporan ditagih serta dibayar di teknisi.
+- Aturannya di `Support/Pembayaran::queryTagihan`, dipakai panel dan API. Tabel `penjualan`/`pembelian` tidak berubah.
+- Web finance membaca `/api/finance/v1` di gudang dan teknisi, serta `/api/v1/finance` di billing. Kontrak:
+  [API-FINANCE-V1.md](API-FINANCE-V1.md). Sisa pekerjaan: [RANCANGAN_PEMBAYARAN.md §14](RANCANGAN_PEMBAYARAN.md#14-sisa-pekerjaan-untuk-menunjang-finance).
+
 ## 7. Integrasi aplikasi teknisi
 
 ```mermaid

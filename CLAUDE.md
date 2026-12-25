@@ -70,6 +70,7 @@ Daftar endpoint per pemakai: [docs/CODE_MAP.md §4](docs/CODE_MAP.md#4-endpoint-
 | Riwayat keputusan v1.7 & dampak ke teknisi/billing | [docs/CHANGES_v1.7.md](docs/CHANGES_v1.7.md) |
 | Katalog online B2B (v1.9): desain, keputusan, deploy | [docs/CHANGES_v1.9.md](docs/CHANGES_v1.9.md) |
 | Pesan terenkripsi, diskusi data, lonceng (v1.10): keputusan, batasan enkripsi, deploy | [docs/CHANGES_v1.10.md](docs/CHANGES_v1.10.md) |
+| Pembayaran & API finance (v1.15): keputusan, deploy, kontrak | [docs/RANCANGAN_PEMBAYARAN.md](docs/RANCANGAN_PEMBAYARAN.md), [docs/API-FINANCE-V1.md](docs/API-FINANCE-V1.md) |
 | Graf kode | `graphify-out/GRAPH_REPORT.md`, `graphify-out/graph.html` (bisa basi; cek file aslinya) |
 
 ## 4. Pola yang dipakai di kode (ikuti, jangan buat pola baru)
@@ -106,6 +107,10 @@ Daftar endpoint per pemakai: [docs/CODE_MAP.md §4](docs/CODE_MAP.md#4-endpoint-
 - **Pengajuan operator (v1.13):** operator mengajukan penjualan/pembelian (`Support/Pengajuan`, tabel `pengajuan_transaksi`);
   stok berubah hanya saat disetujui. Pencatatan panel penjualan/pembelian lewat `Support/TransaksiGudang` (dipakai
   `store` admin dan persetujuan) — ubah logika simpan di sana, bukan di controller.
+- **Pembayaran (v1.15):** gudang hanya mengurus tagihan miliknya (penjualan non-mitra, order tamu, pembelian supplier); semua
+  yang terkait teknisi, termasuk penjualan ke mitra, ditagih di web teknisi. Aturannya hanya di `Support/Pembayaran::queryTagihan`,
+  dipakai panel dan API finance. Baris pembayaran tidak diedit/dihapus: salah catat → batal, uang kembali → pengembalian.
+  Jalur hapus/batal transaksi baru wajib memanggil `Pembayaran::pastikanTanpaUang()`.
 - **Penamaan:** bahasa Indonesia untuk method/variabel baru (`kunciBarang`, `halamanAwal`), komentar
   singkat menjelaskan *mengapa*.
 
@@ -117,6 +122,7 @@ php artisan db:seed --class=PermissionSeeder   # sinkron katalog izin (idempoten
 php artisan route:list --path=api
 php artisan test               # hanya contoh bawaan; uji utama = perbandingan sebelum/sesudah
 php artisan token:prune-idle --dry-run
+php artisan finance:cek         # cocokkan ringkasan & daftar API finance (hanya baca); --dari= --sampai=
 php artisan server:cek          # kesehatan server (ekstensi, paket, migration, scheduler); exit 1 bila gagal
 ```
 

@@ -40,6 +40,7 @@
             </div>
         </div>
         <div class="col-lg-5">
+            @include('pembayaran._kartu', ['subjek' => $pembelian, 'jenis' => 'pembelian'])
             <div class="card">
                 @php($utas = \App\Support\Diskusi::utas($pembelian))
                 <div class="card-header d-flex justify-content-between align-items-center">

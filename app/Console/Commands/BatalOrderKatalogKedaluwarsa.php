@@ -33,6 +33,7 @@ class BatalOrderKatalogKedaluwarsa extends Command
         $batas = now()->subDays($hari);
         $order = KatalogOrder::where('status', KatalogOrder::BARU)
             ->where('created_at', '<', $batas)
+            ->tanpaUang() // v1.15: order yang sudah dibayar tamu tidak boleh batal sendiri
             ->orderBy('id')
             ->get(['id', 'kode', 'catatan_admin', 'created_at']);
 
@@ -53,6 +54,7 @@ class BatalOrderKatalogKedaluwarsa extends Command
             // Syarat status=baru di UPDATE: bila admin baru saja mengonfirmasi, baris ini dilewati.
             $jumlah += KatalogOrder::whereKey($o->id)
                 ->where('status', KatalogOrder::BARU)
+                ->tanpaUang()
                 ->update([
                     'status' => KatalogOrder::BATAL,
                     'dibatalkan_pada' => now(),

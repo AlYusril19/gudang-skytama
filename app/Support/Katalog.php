@@ -176,9 +176,9 @@ class Katalog
 
         return "<b>Order katalog baru</b> {$order->kode}\n"
             . ($order->user_id ? 'Mitra: ' : 'Tamu: ') . $pembeli . "\nHP: " . e($order->hp) . "\n"
-            . 'Kirim: ' . (KatalogOrder::PENGIRIMAN[$order->pengiriman] ?? $order->pengiriman) . ' — ' . e($order->kota ?? '-') . "\n"
+            . 'Kirim: ' . $order->labelPengiriman() . ' — ' . e($order->kota ?? '-') . "\n"
             . e($baris) . "\n"
-            . 'Subtotal: ' . formatRupiah($order->subtotal) . " | Ongkir: {$ongkir}\n"
+            . 'Subtotal: ' . formatRupiah($order->subtotal) . ($order->pakaiOngkir() ? " | Ongkir: {$ongkir}" : '') . "\n"
             . 'Bayar: ' . (KatalogOrder::METODE_BAYAR[$order->metode_bayar] ?? $order->metode_bayar);
     }
 

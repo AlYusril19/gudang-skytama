@@ -195,6 +195,19 @@ Penyetuju tidak bisa memproses pengajuannya sendiri (kecuali superadmin). Notifi
 akun aktif ber-izin `transaksi.setujui`; disetujui/ditolak → pengaju. `/get-stok`, `/get-harga-jual`,
 `pembelian.getHargaBeli` kini juga boleh dengan izin `*.ajukan`.
 
+### 2.8 Pembayaran, kas, dan integrasi finance (v1.15)
+
+| Method | URL | Nama | Izin | Catatan |
+|---|---|---|---|---|
+| GET | `/admin/tagihan?jenis=&tampil=&search=` | `tagihan.index` | `pembayaran.lihat` | `jenis` = `penjualan` (bawaan)/`pembelian`; `tampil=semua` termasuk lunas & tidak dicatat; 100/halaman |
+| POST | `/admin/pembayaran/{jenis}/{id}` | `pembayaran.store` | + `pembayaran.catat` | `jenis` = `penjualan`/`pembelian`/`order`. Milik teknisi, melebihi sisa, atau kas tidak cocok metode → ditolak |
+| POST | `/admin/pembayaran/{pembayaran}/batal` | `pembayaran.batal` | + `pembayaran.batal` | `alasan_batal` wajib |
+| GET | `/admin/pembayaran/{pembayaran}/bukti` | `pembayaran.bukti` | `pembayaran.lihat` | Berkas disk `local`, tidak pernah publik |
+| GET/POST/PUT/DELETE | `/admin/kas-rekening[/{kas}]` | `kas-rekening.*` | `kas_rekening.kelola` | Yang sudah dipakai: jenis, bank, nomor terkunci dan tidak bisa dihapus |
+| GET/POST | `/admin/integrasi-finance`, `/{klien}/cabut` | `integrasi-finance.*` | `role:superadmin` | Token tampil sekali |
+
+Hapus penjualan/pembelian, batal order, dan hapus supplier ditolak selama masih ada uang tercatat.
+
 ## 3. Endpoint AJAX internal (dipakai view Blade)
 
 Semua butuh session login dengan izin terkait (lihat §2) dan token CSRF untuk method non-GET.
@@ -389,7 +402,7 @@ Domain `KATALOG_DOMAIN` (root `/`), atau prefix `/katalog` bila kosong. Tanpa `a
 | POST | `/admin/order/{order}/konfirmasi` | `katalog-order.konfirmasi` | `@konfirmasi` | `order.kelola` |
 | POST | `/admin/order/{order}/status` | `katalog-order.status` | `@status` (`ke` = dikirim/selesai) | `order.kelola` |
 | POST | `/admin/order/{order}/batal` | `katalog-order.batal` | `@batal` | `order.kelola` |
-| PUT | `/admin/order/{order}` | `katalog-order.update` | `@update` (ongkir, status bayar, catatan) | `order.kelola` |
+| PUT | `/admin/order/{order}` | `katalog-order.update` | `@update` (ongkir hanya order tamu, catatan; status bayar mengikuti pembayaran sejak v1.15) | `order.kelola` |
 | GET/PUT | `/admin/katalog-setting` | `katalog-setting.index/simpan` | `KatalogSettingController@index/simpan` | `katalog.atur` |
 | PUT | `/admin/katalog-setting/diskon-mitra` | `katalog-setting.diskon` | `@diskonMitra` | `katalog.atur` |
 | POST/PUT/DELETE | `/admin/katalog-setting/zona[/{zona}]` | `katalog-setting.zona.*` | `@zonaSimpan/zonaUbah/zonaHapus` | `katalog.atur` |
@@ -399,6 +412,8 @@ Domain `KATALOG_DOMAIN` (root `/`), atau prefix `/katalog` bila kosong. Tanpa `a
 - Daftar order: tab per status + jumlah, cari kode/nama/perusahaan/HP (dibungkus `where(function…)`), 100/halaman.
 - Detail order baru: kolom stok gudang & "dipesan lain"; form konfirmasi (customer lama/baru, jumlah per barang,
   ongkir). Konfirmasi = penjualan biasa (`Katalog::catatPenjualan`), status `dikonfirmasi`.
+- Cara bayar (v1.15): mitra selalu `tempo` (tagihan bulanan di teknisi), tamu selalu `transfer`; pilihan lain ditolak server.
+  Order tamu yang sudah dibayar tidak bisa dikonfirmasi ke customer mitra.
 - Alur status: baru → dikonfirmasi → dikirim → selesai; batal dari baru, atau setelah penjualannya dihapus.
 - Menu sidebar **Katalog Online** (Order Masuk dengan badge jumlah order baru, Setting Katalog, Buka Katalog).
 
