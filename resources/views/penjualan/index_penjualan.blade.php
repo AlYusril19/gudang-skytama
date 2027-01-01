@@ -82,6 +82,9 @@
                               <div class="aksi-grup">
                                 @include('komentar._tombol', ['jenis' => 'penjualan', 'subjek' => $p, 'komentar' => $p->komentar, 'detail' => $detail])
                                 <a href="{{ $detail }}" class="aksi-btn aksi-detail" data-bs-toggle="tooltip" title="Lihat detail" aria-label="Detail penjualan #{{ $p->id }}"><i class="bx bx-show"></i></a>
+                                @if ($bayar !== null && ! \App\Support\Pembayaran::alasanTanpaStruk($bayar[$p->id] ?? null))
+                                <a href="{{ route('penjualan.struk', $p->id) }}" target="_blank" rel="noopener" class="aksi-btn" data-bs-toggle="tooltip" title="Cetak struk" aria-label="Cetak struk penjualan #{{ $p->id }}"><i class="bx bx-printer"></i></a>
+                                @endif
                                 @if ($bolehKelola)
                                 <div class="dropdown">
                                     <button type="button" class="aksi-btn dropdown-toggle hide-arrow" data-bs-toggle="dropdown" aria-label="Aksi lain #{{ $p->id }}">

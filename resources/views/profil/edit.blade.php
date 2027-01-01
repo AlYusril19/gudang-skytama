@@ -140,6 +140,10 @@
     <div class="card">
         <h5 class="card-header">Ganti Password</h5>
         <div class="card-body">
+            @if (($reset = \App\Support\ResetPassword::terakhir($user->id)) && ! $reset->diganti_pada)
+                {{-- bukan .alert: layout menghapus semua .alert setelah beberapa detik --}}
+                <div class="bg-label-warning rounded p-3 mb-4" style="color: var(--tm-teks, #566a7f) !important" role="status">Password Anda baru saja direset. Buat password sendiri dulu untuk membuka menu lain. <strong>Password lama</strong> diisi password sementara dari superadmin.</div>
+            @endif
             <form method="POST" action="{{ route('profil.password') }}">
                 @csrf
                 @method('PUT')

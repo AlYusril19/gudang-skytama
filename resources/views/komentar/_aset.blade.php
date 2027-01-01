@@ -2,14 +2,14 @@
 @include('komentar._gaya_tabel')
 @once
 <style>
-  .diskusi-isi { white-space: normal; word-break: break-word; color: #566a7f; }
+  .diskusi-isi { white-space: normal; word-break: break-word; color: var(--tm-judul, #566a7f); }
   .diskusi-daftar .diskusi-item { padding: .75rem 0; }
-  .diskusi-daftar .diskusi-item + .diskusi-item { border-top: 1px solid #eceef1; }
+  .diskusi-daftar .diskusi-item + .diskusi-item { border-top: 1px solid var(--tm-garis, #eceef1); }
   .diskusi-daftar .diskusi-item:first-child { padding-top: 0; }
-  .diskusi-composer:focus-within { border-color: #696cff !important; box-shadow: 0 0 .25rem .05rem rgba(105, 108, 255, .1); }
+  .diskusi-composer:focus-within { border-color: rgb(var(--tm-u, 105, 108, 255)) !important; box-shadow: 0 0 .25rem .05rem rgba(var(--tm-u, 105, 108, 255), .1); }
   .diskusi-composer textarea { resize: vertical; }
   .badge-nama { text-transform: none; font-size: .8rem; cursor: pointer; }
-  .komentar-mention { color: #696cff; font-weight: 600; background: rgba(105,108,255,.1); border-radius: .25rem; padding: 0 .2rem; }
+  .komentar-mention { color: var(--tm-utama-teks, #696cff); font-weight: 600; background: rgba(var(--tm-u, 105, 108, 255), .1); border-radius: .25rem; padding: 0 .2rem; }
   .diskusi-saran { z-index: 1050; width: 280px; max-height: 240px; overflow-y: auto; top: 80px; left: .75rem; }
   :target { animation: sorotKomentar 2.5s ease-out; }
   @keyframes sorotKomentar { from { background: rgba(255, 171, 0, .25); } to { background: transparent; } }

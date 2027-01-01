@@ -139,7 +139,7 @@
               <h4 class="mb-2">Welcome to SkyTaMa! 👋</h4>
               <p class="mb-4">Please sign-in to your account and start</p>
 
-              <form id="formAuthentication" class="mb-3" action="{{ route('login') }}" method="POST">
+              <form id="formAuthentication" class="mb-3" action="{{ route('login') }}" method="POST" data-login-segar>
                 @csrf
                 <div class="mb-3">
                     <label for="email" class="form-label">{{ __('Email Address') }}</label>
@@ -164,7 +164,10 @@
                 <div class="mb-3 form-password-toggle">
                   <div class="d-flex justify-content-between">
                     <label class="form-label" for="password">{{ __('Password') }}</label>
-                    @if (Route::has('password.request'))
+                    {{-- v1.16.5: tautan reset lewat email hanya ditawarkan bila email server sudah diatur --}}
+                    @if (! \App\Support\ResetPassword::emailSiap())
+                        <small class="text-muted">Lupa password? Hubungi superadmin.</small>
+                    @elseif (Route::has('password.request'))
                         <a href="{{ route('password.request') }}">
                             <small>{{ __('Forgot Your Password?') }}</small>
                         </a>
@@ -231,6 +234,7 @@
     <script src="{{ asset('sneat') }}/assets/js/main.js"></script>
 
     <!-- Page JS -->
+    <script src="{{ asset('js/login-segar.js') }}?v=1"></script>
 
     <script>
       window.setTimeout(function() {

@@ -9,7 +9,7 @@
 
     .image-container img {
         width: 150px;
-        border: 1px solid #ddd;
+        border: 1px solid var(--tm-garis, #ddd);
         border-radius: 4px;
     }
 

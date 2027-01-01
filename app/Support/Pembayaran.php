@@ -75,6 +75,7 @@ class Pembayaran
                     ->where(fn ($q3) => $q3->whereNull('ko.id')->orWhere('ko.metode_bayar', '!=', 'tempo'))))
             ->select('penjualan.*')
             ->selectRaw('COALESCE(penjualan.total_harga, 0) + COALESCE(ko.ongkir, 0) as t_total, COALESCE(ko.ongkir, 0) as t_ongkir, COALESCE(pb.dibayar, 0) as t_dibayar')
+            ->selectRaw('(ko.id IS NOT NULL AND ko.ongkir IS NULL) as t_ongkir_kosong')
             // Order lama yang sudah ditandai lunas sebelum fitur ini juga tidak boleh berubah jadi "belum dibayar".
             ->selectRaw("(pb.transaksi_id IS NULL AND (COALESCE(penjualan.created_at, '2000-01-01') < ? OR (ko.status_bayar = 'lunas' AND ko.created_at < ?))) as t_lama", [$mulai, $mulai]);
     }
@@ -85,10 +86,28 @@ class Pembayaran
         return self::queryTagihan($jenis)->havingRaw('t_lama = 0 AND t_dibayar < t_total');
     }
 
-    /** @return array{total:int, ongkir:int, dibayar:int, sisa:int, status:string} dari baris queryTagihan() */
+    /** @return array{total:int, ongkir:int, dibayar:int, sisa:int, status:string, ongkir_kosong:bool} dari baris queryTagihan() */
     public static function ringkas(Model $baris): array
     {
-        return self::hitung((int) $baris->t_total, (int) $baris->t_dibayar, (bool) $baris->t_lama) + ['ongkir' => (int) $baris->t_ongkir];
+        return self::hitung((int) $baris->t_total, (int) $baris->t_dibayar, (bool) $baris->t_lama) + ['ongkir' => (int) $baris->t_ongkir, 'ongkir_kosong' => (bool) $baris->t_ongkir_kosong];
+    }
+
+    /**
+     * Alasan struk belum boleh dicetak; null = boleh (v1.16.4). Dipakai tombol dan server.
+     *
+     * @param  array|null  $r  hasil untuk() / untukBanyak()
+     */
+    public static function alasanTanpaStruk(?array $r): ?string
+    {
+        return match (true) {
+            $r === null => 'Transaksi ini ditagih dan dibayar lewat web teknisi, jadi struknya tidak bisa dicetak di gudang.',
+            $r['status'] === 'tidak_dicatat' => 'Pembayaran transaksi ini tidak dicatat, jadi struknya belum bisa dicetak. Catat dulu pembayarannya.',
+            $r['status'] === 'lebih_bayar' => 'Uang yang diterima melebihi tagihan. Catat dulu pengembaliannya, lalu cetak struk.',
+            $r['status'] !== 'lunas' => 'Struk hanya bisa dicetak bila penjualan sudah lunas. Sisa tagihan ' . formatRupiah($r['sisa']) . '.',
+            // Sama dengan sinkron(): ongkir yang belum diisi berarti tagihannya belum final.
+            $r['ongkir_kosong'] => 'Ongkir order katalognya belum diisi, jadi tagihannya belum final. Isi ongkirnya dulu, lalu cetak struk.',
+            default => null,
+        };
     }
 
     private static function hitung(int $total, int $dibayar, bool $lama): array
@@ -117,7 +136,7 @@ class Pembayaran
             $punya = self::riwayat($subjek)->where('status', PembayaranTransaksi::SAH);
             $lama = $punya->isEmpty() && (string) $subjek->created_at < self::mulai();
 
-            return self::hitung((int) $subjek->total, $punya->sum(fn ($b) => $b->nilai()), $lama) + ['ongkir' => (int) $subjek->ongkir];
+            return self::hitung((int) $subjek->total, $punya->sum(fn ($b) => $b->nilai()), $lama) + ['ongkir' => (int) $subjek->ongkir, 'ongkir_kosong' => $subjek->ongkir === null];
         }
         $baris = self::queryTagihan(self::jenis($subjek))->whereKey($subjek->getKey())->first();
 

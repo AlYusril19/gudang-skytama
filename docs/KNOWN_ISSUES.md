@@ -4,7 +4,7 @@ Daftar awal dicatat saat menyusun dokumentasi (v1.6.13), status diperbarui per v
 **✅ diperbaiki** · **⏳ menunggu persetujuan owner** (mengubah perilaku API untuk teknisi/billing —
 lihat [CHANGES_v1.7.md §B](CHANGES_v1.7.md#b-usulan-tahap-1-dan-keputusannya)) · tanpa tanda = **masih terbuka**.
 
-Masih terbuka: S8, B6, B7, B11, B17–B20, B24, B29 (B13 sengaja dibiarkan). Menambah temuan baru: lanjutkan nomor (S10, B18, N…), isi
+Masih terbuka: S8, B6, B7, B11, B17–B20, B29 (B13 sengaja dibiarkan). Menambah temuan baru: lanjutkan nomor (S10, B18, N…), isi
 lokasi `File@method`, dan ubah status saat diperbaiki.
 Prioritas: 🔴 tinggi · 🟠 sedang · 🟡 rendah.
 
@@ -49,7 +49,7 @@ Prioritas: 🔴 tinggi · 🟠 sedang · 🟡 rendah.
 | B21 | ✅ | 🟡 | `AdminBerandaController@index` | Persen naik/turun tampil "0%" naik bila bulan lalu 0 padahal bulan ini ada nilai. **v1.8.1:** tampil "Bulan lalu Rp 0". | Owner membaca tidak ada perubahan |
 | B22 | ✅ | 🟡 | `AdminBerandaController@index` | `bulan`/`tahun` tidak divalidasi: `bulan=13` meloncat ke tahun berikutnya, `tahun=abc` error 500. **v1.8.1:** di luar rentang → bulan berjalan. | Angka bulan salah / halaman error |
 | B23 | ✅ | 🟡 | Dashboard Total Asset | Aset dihitung dari stok sekarang untuk bulan mana pun, jadi bulan lalu tidak punya acuan tetap. **v1.8.1:** kunci bulanan `aset_bulanan`, aset = stok normal saja. Bulan sebelum v1.8.1 belum punya kunci → tampil nilai saat ini dengan badge "Belum dikunci". | Tidak ada pembanding aset per bulan |
-| B24 |  | 🟡 | `admin/beranda.blade.php` (script `#reportChart`) | Kode ApexCharts tidak pernah tampil (elemen `#reportChart` tidak ada, data contoh `[110, 270, …]`). Dashboard memakai kartu angka, bukan grafik. Dibiarkan. | Tidak berdampak |
+| B24 | ✅ | 🟡 | `admin/beranda.blade.php` (script `#reportChart`) | Kode ApexCharts tidak pernah tampil (elemen `#reportChart` tidak ada, data contoh `[110, 270, …]`). Dashboard memakai kartu angka, bukan grafik. **v1.16.1:** dihapus, diganti grafik 12 bulan dari data asli. | Tidak berdampak |
 | B25 | ✅ | 🟠 | Ongkir order katalog mitra (v1.9) | Ongkir tidak masuk `penjualan.total_harga`, jadi tidak ikut tertagih di teknisi (sejak 2026-12-14 ditagih manual). **Diputuskan owner 2026-12-24:** ongkir mitra pada kenyataannya tidak ada, jadi dinonaktifkan (v1.15): order mitra selalu ongkir 0. Ongkir tamu tidak berubah. Cara menghidupkannya lagi: [RANCANGAN_PEMBAYARAN.md §15](RANCANGAN_PEMBAYARAN.md#15-ongkir-mitra-nonaktif). | Tidak ada |
 | B26 | ✅ | 🟡 | `Katalog::dipesan` (v1.9) | Order berstatus `baru` menahan stok semu tanpa batas waktu sampai admin konfirmasi/batal. **Diperbaiki 2026-12-14 (permintaan owner):** command `katalog:batal-kedaluwarsa` (`Console/Commands/BatalOrderKatalogKedaluwarsa.php`, jadwal tiap jam) membatalkan order `baru` yang lebih dari `KATALOG_BATAL_HARI` hari (bawaan 3, 0 = nonaktif). Catatan admin diberi "Batal otomatis…"; halaman order pembeli menampilkan batas waktunya. | Stok katalog tertahan order lama |
 | B27 | ✅ | 🟡 | Order katalog mitra lama dengan transfer (sebelum v1.15) | Dikhawatirkan ikut ditagih di teknisi padahal sudah dibayar. **Owner memastikan 2026-12-23:** tidak ada order seperti itu. Pilihannya sudah dihapus untuk mitra (v1.15). | Tidak ada |

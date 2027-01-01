@@ -53,6 +53,82 @@ Detail lengkap: [docs/CHANGES_v1.7.md](docs/CHANGES_v1.7.md). Endpoint lama tida
 - Login web: akun arsip ditolak; role tanpa izin tidak lagi tetap login setelah ditolak (S9); session lama yang tidak berhak dikeluarkan; session id diperbarui saat login
 - Perintah `token:prune-idle` (terjadwal harian) menghapus token yang tidak dipakai > 60 hari
 
+## [1.16.5] - [2026-12-31]
+
+### Added
+- **Reset password** oleh superadmin di Daftar Akun: sistem membuat password sementara yang tampil sekali, semua login lama akun itu
+  berakhir, dan panel gudang memintanya membuat password sendiri. Berlaku juga untuk login Teknisi & Billing
+- Label **Password sementara** di Daftar Akun untuk akun yang belum mengganti passwordnya
+- Perintah `php artisan user:reset-password <email>` di server, untuk superadmin yang tidak bisa login
+
+### Changed
+- Halaman login menulis "Lupa password? Hubungi superadmin" selama email server belum diatur (tautan lama tidak bisa mengirim email)
+
+### Fixed
+- Menu aksi di Daftar Akun terpotong bila daftarnya pendek
+- Panduan menyebut password user bisa diubah lewat Edit, padahal halaman itu hanya mengubah role
+
+## [1.16.4] - [2026-12-30]
+
+### Added
+- Tombol **Cetak struk** di daftar penjualan, detail penjualan, dan order katalog tamu, khusus penjualan yang sudah **lunas**. Struk cocok
+  untuk printer 58/80 mm dan kertas biasa, berisi ongkir order tamu, dan tidak memuat harga beli. Penjualan mitra tidak bisa dicetak di
+  sini karena dibayar di web teknisi. Nama toko di struk: `KATALOG_NAMA` di `.env`, sama dengan katalog
+
+## [1.16.3] - [2026-12-29]
+
+### Added
+- Kotak cari di bar atas mencari **semua isi panel**: menu, barang, customer, supplier, penjualan, pembelian, barang keluar/masuk
+  teknisi, pengajuan, order katalog, pembayaran, kondisi stok, barang hilang, kategori, akun, kas & rekening, zona ongkir, diskusi,
+  percakapan, notifikasi, dan panduan. Hasil muncul saat mengetik dan hanya berisi data yang boleh dibuka user itu
+- Bisa beberapa kata sekaligus ("budi router"), nomor (`#120`), tanggal ("13/12/2026", "des 2026"), dan nominal ("Rp 150.000")
+- Pintasan **Ctrl + K**, pilih hasil dengan panah, dan halaman semua hasil `/cari`
+
+### Changed
+- **Enter** di kotak cari membuka semua hasil. Menyaring daftar di halaman yang sedang dibuka: pilih baris pertama "Saring daftar di halaman ini"
+- Index baru `total_harga` dan `kegiatan` di penjualan & pembelian (migrasi `2026_12_29_000001`); data tidak berubah
+
+## [1.16.2] - [2026-12-29]
+
+### Added
+- **Daftar Barang** memperbarui stok sendiri tanpa muat ulang (dicek tiap 5 detik selama halaman terlihat): baris yang berubah
+  disorot dan selisih stoknya ditampilkan; barang baru, arsip, urutan, dan jumlah di tab ikut menyesuaikan
+- Label **Habis** / **Menipis**, serta jumlah second & rusak di kolom Stok (untuk role yang boleh melihat kondisi stok)
+
+### Changed
+- Tampilan Daftar Barang: foto, kode, dan kategori jadi satu kolom; jumlah di tab Semua/Aktif/Arsip/Re-Stok; di HP tidak perlu geser ke samping
+
+### Fixed
+- Klik judul kolom (Harga, Stok) tidak benar-benar mengurutkan karena selalu diurutkan menurut populer dulu
+- Mengurutkan atau berpindah tab menghapus pencarian dan kategori yang sedang dipakai
+
+## [1.16.1] - [2026-12-28]
+
+### Added
+- Dashboard baru yang isinya mengikuti izin tiap role: aksi cepat, **Perlu ditindaklanjuti** (pengajuan, order katalog, stok
+  menipis, tagihan, scheduler mati), grafik penjualan & pembelian 12 bulan, barang paling banyak keluar, stok menipis,
+  pengajuan, dan transaksi terbaru
+- Beranda Staff berisi pesan & notifikasi belum dibaca, pintasan, dan notifikasi terbaru (dulu hanya tulisan selamat datang)
+
+### Changed
+- Kartu Total aset (nilai modal) hanya untuk role dengan izin `barang.kelola`; role lain (bawaan: operator) melihat jumlah unit stok
+- Kartu ringkasan hanya tampil bila role boleh membuka halamannya; persen ditulis "Naik/Turun ... dari <bulan>"
+
+## [1.16.0] - [2026-12-27]
+
+### Added
+- Panel **Atur Tampilan** (tombol di tepi kanan layar atau foto profil → Atur Tampilan): warna utama, mode
+  terang/gelap/ikut perangkat, gaya kartu, menu samping gelap atau ciut, bar atas, dan lebar isi halaman.
+  Tiap user mengatur sendiri; pilihan tersimpan di akun dan ikut di semua perangkat
+- Tabel `tema_pengguna`; perintah `php artisan tema:css` (pembuat `public/css/tema.css`)
+
+### Fixed
+- "Page Expired" (419) saat login setelah sesi habis, yang tetap muncul walau di-refresh. Form login (panel dan
+  katalog) mengambil token baru tepat sebelum dikirim, dan form lain yang kedaluwarsa dialihkan ke halaman login
+  atau kembali ke form dengan isian tetap ada (`App\Support\FormKedaluwarsa`)
+
+Tanpa pilihan apa pun, tampilan sama seperti sebelumnya. API tidak berubah.
+
 ## [1.15.0] - [2026-12-23]
 
 Rancangan & keputusan: [docs/RANCANGAN_PEMBAYARAN.md](docs/RANCANGAN_PEMBAYARAN.md). Respons API lama tidak berubah,

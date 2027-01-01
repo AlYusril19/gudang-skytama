@@ -68,9 +68,9 @@
 
   var gaya = el('<style>' +
     '.sesi-lapis{position:fixed;inset:0;z-index:20000;background:rgba(34,48,62,.55);display:flex;align-items:center;justify-content:center;padding:1rem}' +
-    '.sesi-kotak{background:#fff;border-radius:.5rem;box-shadow:0 .5rem 2rem rgba(0,0,0,.25);max-width:420px;width:100%;padding:1.5rem;text-align:center}' +
+    '.sesi-kotak{background:var(--tm-kartu,#fff);border-radius:.5rem;box-shadow:0 .5rem 2rem rgba(0,0,0,.25);max-width:420px;width:100%;padding:1.5rem;text-align:center}' +
     '.sesi-angka{font-size:2.5rem;font-weight:700;line-height:1;color:#ff3e1d;font-variant-numeric:tabular-nums}' +
-    '.sesi-bar{height:6px;background:#eceef1;border-radius:3px;overflow:hidden;margin:1rem 0}' +
+    '.sesi-bar{height:6px;background:var(--tm-garis,#eceef1);border-radius:3px;overflow:hidden;margin:1rem 0}' +
     '.sesi-bar>div{height:100%;background:#ffab00;transition:width 1s linear}' +
     '</style>');
   document.head.appendChild(gaya);

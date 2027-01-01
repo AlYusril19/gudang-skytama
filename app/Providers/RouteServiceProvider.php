@@ -44,6 +44,9 @@ class RouteServiceProvider extends ServiceProvider
             RateLimiter::for($nama, fn (Request $request) => Limit::perMinutes($menit, $maks)->by($nama . '|' . $request->ip()));
         }
 
+        // v1.16.3 kotak cari panel: hitungan sendiri per user, supaya mengetik cari tidak menghabiskan jatah kirim komentar/pesan
+        RateLimiter::for('cari-panel', fn (Request $request) => Limit::perMinute(240)->by('cari-panel|' . ($request->user()?->id ?: $request->ip())));
+
         $this->routes(function () {
             Route::middleware('api')
                 ->prefix('api')

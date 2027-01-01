@@ -111,6 +111,12 @@ Daftar endpoint per pemakai: [docs/CODE_MAP.md §4](docs/CODE_MAP.md#4-endpoint-
   yang terkait teknisi, termasuk penjualan ke mitra, ditagih di web teknisi. Aturannya hanya di `Support/Pembayaran::queryTagihan`,
   dipakai panel dan API finance. Baris pembayaran tidak diedit/dihapus: salah catat → batal, uang kembali → pengembalian.
   Jalur hapus/batal transaksi baru wajib memanggil `Pembayaran::pastikanTanpaUang()`.
+- **Tema tampilan (v1.16):** pilihan per user di `Support/Tema` (tabel `tema_pengguna`), panel `layouts/partials/tema_panel`.
+  Warna baru di Blade/CSS panel jangan ditulis langsung; pakai variabel dengan cadangan warna lama, mis.
+  `var(--tm-kartu, #fff)`, `var(--tm-teks, #697a8d)`, `var(--tm-garis, #e4e6e8)`, `rgba(var(--tm-u, 105, 108, 255), .14)`, supaya mode
+  gelap tetap terbaca. Mengubah CSS Sneat atau `resources/css/tema-tambahan.css` → jalankan `php artisan tema:css`, hasilnya di-commit.
+- **Pencarian (v1.16.3):** kotak cari navbar = `Support/Pencarian`. Menu baru → tambah ke `Pencarian::HALAMAN`; jenis data baru →
+  `Pencarian::JENIS` + method, dengan izin yang sama seperti halamannya. Jangan tampilkan harga beli di hasil.
 - **Penamaan:** bahasa Indonesia untuk method/variabel baru (`kunciBarang`, `halamanAwal`), komentar
   singkat menjelaskan *mengapa*.
 

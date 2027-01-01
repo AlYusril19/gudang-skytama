@@ -1,0 +1,79 @@
+/* Dashboard & Beranda Staff (v1.16.1). Warna lewat variabel tema dengan cadangan warna bawaan, supaya mode gelap ikut.
+   Dua warna grafik sudah diuji kontras & buta warna di kartu terang (#fff) dan gelap (#2b2f42). */
+.db { --db-jual: #2a78d6; --db-beli: #eb6834; }
+html[data-tema=gelap] .db { --db-jual: #3987e5; --db-beli: #d95926; }
+@media (prefers-color-scheme: dark) { html[data-tema=sistem] .db { --db-jual: #3987e5; --db-beli: #d95926; } }
+
+.db .card { height: 100%; }
+.db h1, .db h2 { color: var(--tm-judul, #566a7f); margin: 0; }
+.db h1 { font-size: 1.375rem; font-weight: 600; }
+.db h2 { font-size: 1rem; font-weight: 600; }
+.db-redup { color: var(--tm-redup, #6f7f92); font-size: .8125rem; }
+.db-angka { font-variant-numeric: tabular-nums; }
+
+/* Kepala: salam, aksi cepat, pilihan bulan */
+.db-kepala { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
+.db-aksi { display: flex; flex-wrap: wrap; gap: .5rem; }
+.db-judul-bagian { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .875rem; }
+.db-bulan { display: flex; align-items: center; gap: .375rem; }
+.db-bulan select { width: auto; }
+
+/* Perlu ditindaklanjuti */
+.db-tugas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1rem; margin-bottom: 1.75rem; }
+.db-tugas a { display: flex; align-items: center; gap: .875rem; padding: 1rem; border-radius: .5rem; background: var(--tm-kartu, #fff); color: inherit; box-shadow: 0 2px 6px rgba(67, 89, 113, .12); }
+html[data-kulit=garis] .db-tugas a { box-shadow: none; border: 1px solid var(--tm-garis, #e4e6e8); }
+.db-tugas a:hover { background: rgba(var(--tm-u, 105, 108, 255), .06); }
+.db a:focus-visible { outline: 2px solid var(--tm-utama-teks, #696cff); outline-offset: 2px; }
+.db-tugas strong { display: block; color: var(--tm-judul, #566a7f); font-weight: 600; line-height: 1.3; }
+.db-tugas .jumlah { font-size: 1.375rem; font-weight: 600; color: var(--tm-judul, #566a7f); margin-left: auto; }
+.db-beres { display: flex; align-items: center; gap: .625rem; margin-bottom: 1.75rem; }
+
+/* Kartu angka */
+.db-kpi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+@media (min-width: 992px) { .db-kpi { grid-template-columns: repeat(3, 1fr); } }
+.db-kpi .card-body { padding: 1.125rem 1.25rem; }
+.db-kpi .nama { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.db-kpi .nilai { font-size: 1.5rem; font-weight: 600; line-height: 1.25; color: var(--tm-judul, #566a7f); margin: .25rem 0; overflow-wrap: anywhere; }
+.db-kpi a.card:hover { background: rgba(var(--tm-u, 105, 108, 255), .04); }
+.db-kpi a.card { color: inherit; }
+
+/* Grafik 12 bulan: batang HTML biasa, jadi ikut tema tanpa muat ulang */
+.db-legenda { display: flex; flex-wrap: wrap; gap: 1rem; }
+.db-legenda span::before { content: ''; display: inline-block; width: .75rem; height: .75rem; border-radius: 3px; margin-right: .375rem; vertical-align: -1px; background: var(--w); }
+.db-grafik { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 0 .625rem; }
+.db-sumbu { display: flex; flex-direction: column; justify-content: space-between; height: 14rem; text-align: right; font-size: .75rem; line-height: 0; color: var(--tm-redup, #6f7f92); }
+.db-batang { display: grid; grid-template-columns: repeat(12, 1fr); height: 14rem; background: repeating-linear-gradient(to bottom, var(--tm-garis, #e4e6e8) 0 1px, transparent 1px 25%); border-bottom: 1px solid var(--tm-garis, #c9cfd6); }
+.db-batang a { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 2px; }
+.db-batang a:hover, .db-batang a:focus-visible { background: rgba(var(--tm-u, 105, 108, 255), .07); }
+.db-batang i { width: 32%; max-width: 1.125rem; border-radius: 4px 4px 0 0; background: var(--w); }
+.db-nama-bulan { grid-column: 2; display: grid; grid-template-columns: repeat(12, 1fr); text-align: center; font-size: .75rem; color: var(--tm-redup, #6f7f92); padding-top: .375rem; }
+.db-nama-bulan .dipilih { color: var(--tm-judul, #566a7f); font-weight: 700; }
+.db-tip { position: absolute; z-index: 5; bottom: calc(100% - 2.5rem); left: 50%; transform: translateX(-50%); display: none; width: max-content; padding: .5rem .75rem; border-radius: .375rem; font-size: .8125rem; text-align: left; pointer-events: none;
+  background: var(--tm-kartu, #fff); color: var(--tm-teks, #697a8d); border: 1px solid var(--tm-garis, #e4e6e8); box-shadow: 0 4px 12px rgba(20, 28, 45, .16); }
+.db-tip b { display: block; color: var(--tm-judul, #566a7f); }
+.db-batang a:hover .db-tip, .db-batang a:focus-visible .db-tip { display: block; }
+.db-batang a:nth-child(-n+3) .db-tip { left: 0; transform: none; }
+.db-batang a:nth-child(n+10) .db-tip { left: auto; right: 0; transform: none; }
+.db-tabel summary { cursor: pointer; font-size: .8125rem; color: var(--tm-redup, #6f7f92); }
+
+/* Daftar */
+.db-tumpuk { display: flex; flex-direction: column; gap: 1.5rem; }
+.db .db-tumpuk .card { height: auto; }
+.db-daftar { list-style: none; margin: 0; padding: 0; }
+.db-daftar > li + li { border-top: 1px solid var(--tm-garis, #eceef1); }
+.db-daftar .baris { display: flex; align-items: center; gap: .75rem; padding: .75rem 0; color: inherit; }
+.db-daftar .isi { min-width: 0; flex: 1; }
+.db-daftar .isi > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.db-daftar .isi strong { font-weight: 600; color: var(--tm-judul, #566a7f); }
+.db-daftar a.baris:hover strong { color: var(--tm-utama-teks, #696cff); }
+.db-daftar .kanan { text-align: right; white-space: nowrap; }
+.db-palang { height: .5rem; margin-top: .375rem; }
+.db-palang span { display: block; height: 100%; min-width: 4px; border-radius: 0 4px 4px 0; background: var(--db-jual); }
+.db-kosong { padding: 1.5rem 0; text-align: center; color: var(--tm-redup, #6f7f92); }
+
+@media (max-width: 575.98px) {
+  .db-nama-bulan span:nth-child(odd):not(.dipilih) { visibility: hidden; }
+  .db-kpi { gap: .75rem; }
+  .db-kpi .card-body { padding: .875rem; }
+  .db-kpi .nilai { font-size: 1.125rem; }
+}

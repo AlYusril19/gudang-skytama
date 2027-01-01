@@ -59,6 +59,16 @@ class Barang extends Model
         return $this->hasMany(Galeri::class, 'barang_id');
     }
 
+    /** Sidik isi satu baris di Daftar Barang (v1.16.2): berubah = baris perlu digambar ulang. Butuh kategori, galeri, komentar_count. */
+    public function sidikDaftar(): string
+    {
+        return substr(md5(json_encode([
+            $this->kode_barang, $this->nama_barang, $this->harga_beli, $this->harga_jual, (int) $this->stok, (int) $this->stok_minimal,
+            (int) $this->stok_rusak, (int) $this->stok_second, $this->status, (bool) $this->retur, (int) $this->komentar_count,
+            $this->kategori?->nama_kategori, $this->kategori?->satuan, $this->galeri->pluck('file_path')->all(),
+        ])), 0, 10);
+    }
+
     /** Diskusi panel (v1.10). Tidak pernah di-load di API, jadi JSON barang tidak berubah. */
     public function komentar()
     {

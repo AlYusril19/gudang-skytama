@@ -43,7 +43,12 @@
                                     <span class="profil-rekan-nama">{{ $user->name }}</span>
                                 </button>
                             </td>
-                            <td>{{ $user->email }}</td>
+                            <td>
+                                {{ $user->email }}
+                                @if (in_array($user->id, $sementara))
+                                    <span class="badge bg-label-warning ms-1" title="Password direset superadmin dan belum diganti oleh pemilik akun">Password sementara</span>
+                                @endif
+                            </td>
                             <td>{{ $user->role }}</td>
                             <td>
                                 <input type="checkbox" class="toggle-status" data-id="{{ $user->id }}" {{ $user->status == 'aktif' ? 'checked' : '' }} @disabled(! auth()->user()->can('user.kelola'))>
@@ -51,13 +56,16 @@
                             </td>
                             <td>
                                 <div class="dropdown">
-                                    <button type="button" class="btn p-0 dropdown-toggle hide-arrow" data-bs-toggle="dropdown">
+                                    <button type="button" class="btn p-0 dropdown-toggle hide-arrow" data-bs-toggle="dropdown" aria-label="Aksi untuk {{ $user->name }}">
                                         <i class="bx bx-dots-vertical-rounded"></i>
                                     </button>
                                     <div class="dropdown-menu">
                                         {{-- <a class="dropdown-item" href="{{ route('users.show', $user->id) }}"><i class="bx bx-show-alt me-2"></i> Show</a> --}}
                                         @if (auth()->user()->can('user.kelola'))
                                         <a class="dropdown-item" href="{{ route('users.edit', $user->id) }}"><i class="bx bx-edit-alt me-2"></i> Edit</a>
+                                        @endif
+                                        @if (auth()->user()->role === 'superadmin' && $user->id !== auth()->id())
+                                        <button type="button" class="dropdown-item" data-reset-url="{{ route('users.reset-password', $user->id) }}" data-nama="{{ $user->name }}" data-email="{{ $user->email }}"><i class="bx bx-key me-2"></i> Reset password</button>
                                         @endif
                                         @if (auth()->user()->can('user.kelola') && auth()->user()->can('user.hapus'))
                                         <form action="{{ route('users.destroy', $user->id) }}" method="POST" onsubmit="return confirm('Hapus permanen akun ini? Hanya bisa bila akun belum pernah dipakai di gudang maupun teknisi. Untuk akun yang sudah dipakai, ubah status menjadi Arsip.');">
@@ -78,11 +86,16 @@
     </div>
     {{-- <hr class="my-12"> --}}
     @include('admin.partials.profil_rekan')
+    @includeWhen(auth()->user()->role === 'superadmin', 'admin.partials.reset_password')
 @endsection
 
 @section('js')
 {{-- status aktif dan arsip user --}}
     <script>
+        // Menu aksi tidak terpotong tepi tabel saat daftarnya pendek
+        document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('.table [data-bs-toggle="dropdown"]')
+            .forEach((tombol) => new bootstrap.Dropdown(tombol, { popperConfig: { strategy: 'fixed' } })));
+
         $(document).on('change', '.toggle-status', function() {
             var id = $(this).data('id');
             var status = $(this).is(':checked') ? 'aktif' : 'arsip';

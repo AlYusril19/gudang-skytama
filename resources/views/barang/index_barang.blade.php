@@ -1,158 +1,96 @@
 @extends('layouts.app_sneat')
 
 @section('content')
-    @include('barang.navbar_index_barang')
-    <div class="card mt-2">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            @if (auth()->user()->can('barang.kelola'))
-            <a href="{{ route('barang.create') }}" class="btn btn-primary mb-0">Tambah Item</a>
-            @endif
-            <div class="align-items-center">
-                <form action="{{ route('barang.index') }}" method="GET" class="d-flex me-2">
-                    <input type="hidden" name="status" value="{{ request('status') }}">
-                    <!-- Hanya tambahkan stok_minimal jika benar-benar dipilih -->
-                    @if(request('stok_minimal'))
-                        <input type="hidden" name="stok_minimal" value="stok_minimal">
-                    @endif
-                    <input type="text" name="search" class="form-control" placeholder="Cari Barang" value="{{ request('search') }}">
-                    <button type="submit" class="btn btn-primary me-2">Cari</button>
+@include('komentar._gaya_tabel')
+<link rel="stylesheet" href="{{ asset('css/daftar-barang.css') }}?v={{ filemtime(public_path('css/daftar-barang.css')) }}" />
+@php($saringan = array_filter(request()->only('status', 'stok_minimal', 'order_by', 'direction'), 'is_string'))
+@php($kepala = function (string $kolom, string $judul) use ($orderBy, $direction) {
+    $ini = request()->filled('order_by') && $orderBy === $kolom;
+    $arah = $ini && $direction === 'asc' ? 'desc' : 'asc';
+    $url = route('barang.index', ['order_by' => $kolom, 'direction' => $arah] + request()->only('search', 'kategori', 'status', 'stok_minimal'));
+    $ikon = ! $ini ? 'bx-sort-alt-2' : ($direction === 'asc' ? 'bx-up-arrow-alt' : 'bx-down-arrow-alt');
 
-                    <select name="kategori" class="form-select" onchange="this.form.submit()">
-                        <option value="">Pilih Kategori</option>
-                        @foreach ($kategoris as $data)
-                            <option value="{{ $data['id'] }}" {{ request('kategori') == $data['id'] ? 'selected' : '' }}>{{ $data['nama_kategori'] }}</option>
-                        @endforeach
-                    </select>
-                </form>
-            </div>
+    return new \Illuminate\Support\HtmlString('<a href="' . e($url) . '" class="brg-urut' . ($ini ? ' aktif' : '') . '">' . e($judul) . ' <i class="bx ' . $ikon . '" aria-hidden="true"></i></a>');
+})
+@php($aria = fn (string $kolom) => request()->filled('order_by') && $orderBy === $kolom ? ($direction === 'asc' ? 'ascending' : 'descending') : 'none')
+
+<div class="card brg" id="daftarBarang" data-url="{{ request()->fullUrlWithQuery(['segar' => 1]) }}" data-sidik="{{ $sidik }}"
+     data-ubah-url="{{ route('barang.toggleStatus') }}">
+    <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <div>
+            <h5 class="mb-0">Daftar Barang</h5>
+            <small class="brg-langsung" data-langsung><i aria-hidden="true"></i> <span>Stok diperbarui otomatis</span></small>
         </div>
-        <div class="text-nowrap table-responsive">
-            <table class="table">
-                <caption class="ms-4">
-                    Data Item
-                </caption>
-                <thead>
-                    <tr align="center">
-                        <th width="5%">No</th>
-                        <th>
-                            <a href="{{ route('barang.index', ['order_by' => 'nama_barang', 'direction' => $orderBy === 'nama_barang' && $direction === 'asc' ? 'desc' : 'asc']) }}">
-                                Nama Barang
-                                @if($orderBy === 'nama_barang')
-                                    <i class="bx {{ $direction === 'asc' ? 'bx-up-arrow-alt' : 'bx-down-arrow-alt' }}"></i>
-                                @endif
-                            </a>
-                        </th>
-                        <th>
-                            <a href="{{ route('barang.index', ['order_by' => 'harga_beli', 'direction' => $orderBy === 'harga_beli' && $direction === 'asc' ? 'desc' : 'asc']) }}">
-                                Harga Beli
-                                @if($orderBy === 'harga_beli')
-                                    <i class="bx {{ $direction === 'asc' ? 'bx-up-arrow-alt' : 'bx-down-arrow-alt' }}"></i>
-                                @endif
-                            </a>
-                        </th>
-                        <th>Harga Jual</th>
-                        <th>
-                            <a href="{{ route('barang.index', ['order_by' => 'stok', 'direction' => $orderBy === 'stok' && $direction === 'asc' ? 'desc' : 'asc']) }}">
-                                Stok
-                                @if($orderBy === 'stok')
-                                    <i class="bx {{ $direction === 'asc' ? 'bx-up-arrow-alt' : 'bx-down-arrow-alt' }}"></i>
-                                @endif
-                            </a>
-                        </th>
-                        <th>Status</th>
-                        <th>Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="table-border-bottom-0">
-                    @foreach($barangs as $barang)
-                        <tr id="barang-{{ $barang->id }}">
-                            <td align="center"><i class="fab fa-angular fa-lg text-danger"></i> <strong>{{ $loop->iteration }}</strong></td>
-                            <td>
-                                <ul class="list-unstyled m-0 avatar-group d-flex align-items-center">
-                                    @foreach ($barang->galeri as $foto)
-                                        <li data-bs-toggle="tooltip" data-popup="tooltip-custom" data-bs-placement="top" class="avatar avatar-xs pull-up" aria-label="{{ $barang->nama_barang }}" data-bs-original-title="{{ $barang->nama_barang }}">
-                                            <img src="{{ asset('storage/' . $foto->file_path) }}" alt="Gambar" class="rounded-circle" style="cursor: pointer;" onclick="openImageModal('{{ asset('storage/' . $foto->file_path) }}')">
-                                        </li>
-                                    @endforeach
-                                </ul>
-                                {{ $barang->nama_barang }}
-                                @if ($barang->komentar_count)
-                                    <a href="{{ route('komentar.show', ['barang', $barang->id]) }}" data-diskusi-url="{{ route('komentar.show', ['barang', $barang->id]) }}" data-diskusi-label="Barang {{ $barang->nama_barang }}" data-diskusi-detail="{{ route('barang.show', $barang->id) }}" class="badge bg-label-info ms-1" title="{{ $barang->komentar_count }} komentar diskusi"><i class="bx bx-message-rounded-dots"></i> {{ $barang->komentar_count }}</a>
-                                @endif
-                            </td>
-                            <td align="right">{{ formatRupiah($barang->harga_beli) }}</td>
-                            <td align="right">{{ formatRupiah($barang->harga_jual) }}</td>
-                            {{-- <td>{{ $barang->stok }}</td> --}}
-                            <td align="center">
-                                @if ($barang->is_stok_minim && $barang->is_aktif && $barang->isnot_second)
-                                    <span class="text-truncate d-flex text-heading">
-                                        <span class="w-px-20 h-px-20 rounded-circle d-flex justify-content-center align-items-center bg-label-danger me-2 p-2">
-                                            <i class="bx bx-cart"></i>
-                                        </span>
-                                        {{ $barang->stok }} {{ $barang->kategori->satuan ?? ''}}
-                                    </span>
-                                @else
-                                    {{ $barang->stok }} {{ $barang->kategori->satuan ?? ''}}
-                                @endif
-                            </td>
-                            <td>
-                                {{-- <input type="checkbox" class="toggle-status" data-id="{{ $barang->id }}" {{ $barang->status == 'aktif' ? 'checked' : '' }}> --}}
-                                <input type="checkbox"
-                                    id="status-{{ $barang->id }}"
-                                    class="toggle-status"
-                                    data-id="{{ $barang->id }}"
-                                    {{ $barang->status == 'aktif' ? 'checked' : '' }}
-                                    @disabled(! auth()->user()->can('barang.kelola'))>
-                                <span class="status-label">{{ $barang->status == 'aktif' ? 'Aktif' : 'Arsip' }}</span>
-                                <br/>
-                                <input type="checkbox"
-                                    id="retur-{{ $barang->id }}"
-                                    class="toggle-retur"
-                                    data-id="{{ $barang->id }}"
-                                    {{ $barang->retur ? 'checked' : '' }}
-                                    @disabled(! auth()->user()->can('barang.kelola'))>
-                                <span class="retur-label">{{ $barang->retur ? 'Bisa Retur' : 'No Retur' }}</span>
-                            </td>
-                            <td>
-                                <div class="dropdown">
-                                    <button type="button" class="btn p-0 dropdown-toggle hide-arrow" data-bs-toggle="dropdown">
-                                        <i class="bx bx-dots-vertical-rounded"></i>
-                                    </button>
-                                    <div class="dropdown-menu">
-                                        <a class="dropdown-item" href="{{ route('barang.show', $barang->id) }}"><i class="bx bx-show-alt me-2"></i> Show</a>
-                                        <a class="dropdown-item" href="{{ route('komentar.show', ['barang', $barang->id]) }}" data-diskusi-url="{{ route('komentar.show', ['barang', $barang->id]) }}" data-diskusi-label="Barang {{ $barang->nama_barang }}" data-diskusi-detail="{{ route('barang.show', $barang->id) }}"><i class="bx bx-message-rounded-dots me-2"></i> Diskusi</a>
-                                        @if (auth()->user()->can('barang.kelola'))
-                                        <a class="dropdown-item" href="{{ route('barang.edit', $barang->id) }}"><i class="bx bx-edit-alt me-2"></i> Edit</a>
-                                        @endif
-                                        @if (auth()->user()->can('barang.kelola'))
-                                        <form action="{{ route('barang.destroy', $barang->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus peserta ini?');">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="dropdown-item"><i class="bx bx-trash me-1"></i> Delete</button>
-                                        </form>
-                                        @endif
-                                    </div>
-                                </div>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            {{-- {{ $barangs->links() }} --}}
-        </div>
+        @if (auth()->user()->can('barang.kelola'))
+            <a href="{{ route('barang.create') }}" class="btn btn-primary"><i class="bx bx-plus me-1"></i> Tambah Barang</a>
+        @endif
     </div>
-    <hr class="my-12">
+    <div class="brg-alat">
+        @include('barang.navbar_index_barang')
+        <form action="{{ route('barang.index') }}" method="GET" class="brg-cari" role="search">
+            @foreach ($saringan as $k => $v)
+                <input type="hidden" name="{{ $k }}" value="{{ $v }}">
+            @endforeach
+            <select name="kategori" class="form-select" aria-label="Kategori" onchange="this.form.submit()">
+                <option value="">Semua kategori</option>
+                @foreach ($kategoris as $data)
+                    <option value="{{ $data->id }}" @selected(request('kategori') == $data->id)>{{ $data->nama_kategori }}</option>
+                @endforeach
+            </select>
+            <div class="input-group">
+                <input type="search" name="search" class="form-control" placeholder="Nama atau kode barang" aria-label="Cari barang" value="{{ $search }}">
+                <button type="submit" class="btn btn-outline-primary" aria-label="Cari"><i class="bx bx-search"></i></button>
+            </div>
+        </form>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover tabel-transaksi">
+            <thead>
+                <tr>
+                    <th aria-sort="{{ $aria('nama_barang') }}">{{ $kepala('nama_barang', 'Barang') }}</th>
+                    <th class="text-end d-none d-lg-table-cell" aria-sort="{{ $aria('harga_beli') }}">{{ $kepala('harga_beli', 'Harga beli') }}</th>
+                    <th class="text-end d-none d-md-table-cell" aria-sort="{{ $aria('harga_jual') }}">{{ $kepala('harga_jual', 'Harga jual') }}</th>
+                    <th class="text-end" aria-sort="{{ $aria('stok') }}">{{ $kepala('stok', 'Stok') }}</th>
+                    <th class="d-none d-md-table-cell">Status</th>
+                    <th class="text-center">Aksi</th>
+                </tr>
+            </thead>
+            <tbody class="table-border-bottom-0">
+                @foreach ($barangs as $barang)
+                    @include('barang.partials.baris_barang')
+                @endforeach
+                <tr data-kosong @if ($barangs->isNotEmpty()) hidden @endif>
+                    <td colspan="6" class="text-center py-5">
+                        @if ($search !== '' || request('kategori'))
+                            <div class="mb-1">Tidak ada barang yang cocok dengan pencarian atau kategori ini.</div>
+                            <a href="{{ route('barang.index', $saringan) }}">Hapus pencarian</a>
+                        @elseif (request()->has('stok_minimal'))
+                            Semua stok masih di atas batas minimal.
+                        @elseif (request('status') === 'arsip')
+                            Belum ada barang yang diarsipkan.
+                        @else
+                            Belum ada barang. Barang yang ditambahkan akan tampil di sini.
+                        @endif
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer"><small><span data-jumlah="tampil">{{ number_format($jumlah['tampil'], 0, ',', '.') }}</span> barang ditampilkan</small></div>
+    <div class="visually-hidden" aria-live="polite" data-kabar></div>
+</div>
+<hr class="my-12">
 
-<!-- Modal untuk menampilkan gambar -->
 <div class="modal fade" id="imageModal" tabindex="-1" aria-labelledby="imageModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="imageModalLabel">Dokumentasi</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <h5 class="modal-title" id="imageModalLabel">Foto barang</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
-            <div class="modal-body">
-                <img id="modalImage" src="" alt="Dokumentasi" class="img-fluid">
+            <div class="modal-body text-center">
+                <img id="modalImage" src="" alt="" class="img-fluid rounded">
+                <div class="brg-foto-lain" data-foto-lain></div>
             </div>
         </div>
     </div>
@@ -160,94 +98,6 @@
 @endsection
 
 @section('js')
-    {{-- status aktif arsip --}}
-    {{-- <script>
-        $(document).on('change', '.toggle-status', function() {
-            var id = $(this).data('id');
-            var status = $(this).is(':checked') ? 'aktif' : 'arsip';
-
-            $.ajax({
-                url: '{{ route('barang.toggleStatus') }}',
-                method: 'POST',
-                data: {
-                    _token: '{{ csrf_token() }}',
-                    id: id,
-                    status: status
-                },
-                success: function(response) {
-                    if (response.success) {
-                        // Update status label text without refreshing
-                        $('#barang-' + id).find('.status-label').text(status == 'aktif' ? 'Aktif' : 'Arsip');
-                    } else {
-                        alert(response.message);
-                    }
-                },
-                error: function() {
-                    alert('Terjadi kesalahan saat mengubah status.');
-                }
-            });
-        });
-    </script> --}}
-
-    <script>
-        // Toggle status
-        $(document).on('change', '.toggle-status', function() {
-            var id = $(this).data('id');
-            var status = $(this).is(':checked') ? 'aktif' : 'arsip';
-
-            $.ajax({
-                url: '{{ route('barang.toggleStatus') }}',
-                method: 'POST',
-                data: {
-                    _token: '{{ csrf_token() }}',
-                    id: id,
-                    status: status
-                },
-                success: function(response) {
-                    if (response.success) {
-                        $('#barang-' + id).find('.status-label').text(status === 'aktif' ? 'Aktif' : 'Arsip');
-                    } else {
-                        alert(response.message);
-                    }
-                }
-            });
-        });
-
-        // Toggle retur
-        $(document).on('change', '.toggle-retur', function() {
-            var id = $(this).data('id');
-            var retur = $(this).is(':checked') ? 1 : 0;
-
-            $.ajax({
-                url: '{{ route('barang.toggleStatus') }}', // Buat route baru khusus retur
-                method: 'POST',
-                data: {
-                    _token: '{{ csrf_token() }}',
-                    id: id,
-                    retur: retur
-                },
-                success: function(response) {
-                    if (response.success) {
-                        $('#barang-' + id).find('.retur-label').text(retur === 1 ? 'Bisa Retur' : 'No Retur');
-                    } else {
-                        alert(response.message);
-                    }
-                }
-            });
-        });
-    </script>
-
-    
-    {{-- gambar barang --}}
-    <script>
-        function openImageModal(imageSrc) {
-            // Set the src of the image inside the modal to the clicked image
-            document.getElementById('modalImage').src = imageSrc;
-
-            // Show the modal
-            var imageModal = new bootstrap.Modal(document.getElementById('imageModal'));
-            imageModal.show();
-        }
-    </script>
+    <script src="{{ asset('js/barang-live.js') }}?v={{ filemtime(public_path('js/barang-live.js')) }}"></script>
     @include('komentar._modal')
 @endsection

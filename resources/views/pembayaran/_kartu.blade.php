@@ -11,6 +11,8 @@
     $bolehCatat = $r && $aktif && auth()->user()->can('pembayaran.catat');
     $kasAktif = $bolehCatat ? \App\Models\KasRekening::where('aktif', true)->urut()->get() : collect();
     $buktiOrder = $jenis === 'order' && $subjek->bukti_bayar;
+    $idStruk = match ($jenis) { 'penjualan' => $subjek->id, 'order' => $subjek->penjualan_id, default => null };
+    $bolehStruk = $idStruk && ! \App\Support\Pembayaran::alasanTanpaStruk($r) && auth()->user()->can('penjualan.lihat');
 @endphp
 <div class="card mb-3" id="pembayaran">
     <div class="card-header d-flex justify-content-between align-items-center">
@@ -36,6 +38,9 @@
                 <p class="small text-danger">Uang yang diterima lebih {{ formatRupiah($r['dibayar'] - $r['total']) }} dari tagihan. Catat pengembaliannya setelah uang dikirim kembali.</p>
             @elseif ($r['status'] === 'tidak_dicatat')
                 <p class="small text-muted">Transaksi ini dibuat sebelum pencatatan pembayaran ada. Boleh dilengkapi bila datanya masih ada.</p>
+            @endif
+            @if ($bolehStruk)
+                <a href="{{ route('penjualan.struk', $idStruk) }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm mb-3"><i class="bx bx-printer me-1"></i> Cetak struk</a>
             @endif
         @endif
 

@@ -3,10 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\AsetBulanan;
-use App\Models\Barang;
 use App\Models\Pembelian;
 use App\Models\Penjualan;
 use App\Support\AsetGudang;
+use App\Support\Beranda;
+use App\Support\HakAksesGudang;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -17,6 +18,7 @@ class AdminBerandaController extends Controller
      */
     public function index(Request $request)
     {
+        $user = $request->user() ?? auth()->user();
         // get tanggal sekarang
         $now = Carbon::now();
 
@@ -39,12 +41,6 @@ class AdminBerandaController extends Controller
             $awalBulan->copy()->subMonthNoOverflow()->startOfMonth()->toDateString(),
             $awalBulan->copy()->subMonthNoOverflow()->endOfMonth()->toDateString(),
         ];
-
-        // Stok menipis
-        $stokMinim = Barang::where('status', 'aktif')
-            ->whereRaw('stok <= stok_minimal')
-            ->where('nama_barang', 'not like', '%second%')
-            ->count();
 
         // Get pembelian sekarang
         $pembelianSekarang = Pembelian::whereBetween('tanggal_pembelian', $rentangSekarang)
@@ -105,7 +101,6 @@ class AdminBerandaController extends Controller
             'bandingPenjualan' => $bandingPenjualan,
             'bandingPerbaikan' => $bandingPerbaikan,
             'perbaikanSekarang' => $perbaikanSekarang,
-            'stokMinim' => $stokMinim,
             'totalAsset' => $totalAsset,
             'bandingAsset' => $bandingAsset,
             'asetTerkunci' => $asetTerkunci,
@@ -115,7 +110,19 @@ class AdminBerandaController extends Controller
             'totalHilang' => (float) $aset['total_hilang'],
             'jumlahHilang' => (int) $aset['jumlah_hilang'],
             'bulanDipilih' => $bulanDipilih,
-            'tahunDipilih' => $tahunDipilih
+            'tahunDipilih' => $tahunDipilih,
+            'awalBulan' => $awalBulan,
+            'jumlahStok' => (int) $aset['jumlah_stok'],
+            'jumlahBarang' => (int) $aset['jumlah_barang'],
+            // v1.16.1: bagian lain mengikuti izin user (Support/Beranda); null = tidak berizin, tidak ditampilkan
+            'aksiCepat' => Beranda::aksiCepat($user),
+            'perluTindakan' => Beranda::perluTindakan($user),
+            'tren' => HakAksesGudang::boleh($user, 'penjualan.lihat', 'pembelian.lihat') ? Beranda::tren($user, $awalBulan) : null,
+            'terlaris' => HakAksesGudang::boleh($user, 'barang.lihat') ? Beranda::barangTerlaris($awalBulan) : null,
+            'stokMenipis' => HakAksesGudang::boleh($user, 'barang.lihat') ? Beranda::stokMenipis() : null,
+            'pengajuan' => Beranda::pengajuan($user),
+            'transaksiTerbaru' => HakAksesGudang::boleh($user, 'penjualan.lihat', 'barang_keluar.lihat', 'pembelian.lihat', 'barang_masuk.lihat')
+                ? Beranda::transaksiTerbaru($user) : null,
         ]);
     }
 

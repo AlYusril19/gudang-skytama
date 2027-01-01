@@ -146,6 +146,19 @@ class PenjualanController extends Controller
         return view('penjualan.show_penjualan', compact('penjualan'));
     }
 
+    /** Struk siap cetak, hanya untuk penjualan lunas (v1.16.4). Hanya membaca data. */
+    public function struk(string $id)
+    {
+        $penjualan = Penjualan::with('customer', 'user', 'penjualanBarang.barang')->findOrFail($id);
+        $tagihan = Pembayaran::untuk($penjualan);
+        if ($alasan = Pembayaran::alasanTanpaStruk($tagihan)) {
+            return redirect()->route('penjualan.show', $penjualan->id)->with('error', $alasan);
+        }
+        $pembayaran = Pembayaran::riwayat($penjualan)->filter->sah();
+
+        return view('penjualan.struk', compact('penjualan', 'tagihan', 'pembayaran'));
+    }
+
     /**
      * Show the form for editing the specified resource.
      */

@@ -270,6 +270,15 @@ Status bayar dihitung (`Support/Pembayaran`), tidak disimpan. Setting `pembayara
 ### `klien_finance`, `log_api_finance` (v1.15)
 Token API finance (`token_hash` sha256, `ip_diizinkan`, `aktif`, `terakhir_dipakai`) dan catatan tiap tarikan.
 
+### `reset_password` (v1.16.5)
+Catatan reset password manual. Migrasi `2026_12_31_000001_create_reset_password_table`. `user_id` (FK users, cascade), `oleh` (FK users,
+null = lewat perintah server), `direset_pada`, `diganti_pada` (null = masih memakai password sementara). Password tidak disimpan di sini.
+Tabel terpisah supaya data user di respons API tidak berubah.
+
+### `tema_pengguna` (v1.16)
+Tema tampilan per user. Migrasi `2026_12_27_000001_create_tema_pengguna_table`. `user_id` (PK, FK users, cascade), `isi` (JSON
+pilihan), `updated_at`. Tidak ada baris = tampilan bawaan. Hanya dibaca/ditulis `Support/Tema`.
+
 ### `katalog_ongkir_zona` (v1.9)
 Zona ongkir katalog. Migrasi `2026_12_17_000001_create_katalog_tables`. `nama` (unik), `tarif` (kurir),
 `estimasi`, `kirim_mandiri` (bool), `tarif_mandiri`, `aktif` (bool).
@@ -396,6 +405,9 @@ Migrasi `2026_12_13_000001_add_performance_indexes` (hanya menambah index):
 | pembelian | `tanggal_pembelian` | daftar pembelian/barang masuk, dashboard |
 | barang | `status` | filter aktif/arsip, API barang |
 | users | `role, status` | `get-teknisi`, `get-helper`, `get-user-admin`, daftar user |
+
+Migrasi `2026_12_29_000001_add_index_pencarian` (v1.16.3, hanya menambah index): `total_harga` dan `kegiatan` di `penjualan` dan
+`pembelian`, dipakai pencarian global (`Support/Pencarian`).
 
 ## 4. Model Eloquent
 

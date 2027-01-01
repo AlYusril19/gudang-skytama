@@ -34,7 +34,7 @@ class Katalog
     {
         $guard = Auth::guard(self::GUARD);
         $user = $guard->user();
-        if ($user && ($user->role !== 'mitra' || ! HakAksesGudang::akunAktif($user))) {
+        if ($user && ($user->role !== 'mitra' || ! HakAksesGudang::akunAktif($user) || ResetPassword::sesiUsang(self::GUARD, ResetPassword::terakhir($user->id)))) {
             $guard->logout();
             return null;
         }

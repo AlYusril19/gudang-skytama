@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\HakAksesGudang;
+use App\Support\ResetPassword;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -51,7 +52,9 @@ class UserController extends Controller
         $route = route('users.index');
         $titleSearch = 'Cari User (nama / email / HP)';
 
-        return view('admin.users-index', compact('users', 'route', 'titleSearch'));
+        $sementara = ResetPassword::belumDiganti();
+
+        return view('admin.users-index', compact('users', 'route', 'titleSearch', 'sementara'));
     }
 
     /**
@@ -155,6 +158,21 @@ class UserController extends Controller
         });
 
         return redirect()->route('users.index')->with('success', 'User berhasil dihapus');
+    }
+
+    /** Reset password oleh superadmin. Password sementara hanya ada di respons ini: tidak masuk sesi, log, atau database. */
+    public function resetPassword(Request $request, string $id)
+    {
+        $user = User::findOrFail($id);
+        if ($user->id === $request->user()->id) {
+            return response()->json(['message' => 'Untuk akun sendiri, ganti password lewat Profil Saya.'], 422);
+        }
+        if (! HakAksesGudang::akunAktif($user)) {
+            return response()->json(['message' => 'Akun ini tidak aktif. Aktifkan dulu, baru reset passwordnya.'], 422);
+        }
+
+        return response()->json(['password' => ResetPassword::reset($user, $request->user()->id)])
+            ->header('Cache-Control', 'no-store');
     }
 
     /**

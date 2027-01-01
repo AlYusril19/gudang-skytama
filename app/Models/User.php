@@ -51,6 +51,16 @@ class User extends Authenticatable
         'password' => 'hashed',
     ];
 
+    protected static function booted(): void
+    {
+        // Password diganti dari mana pun (profil gudang, teknisi, billing) = password sementara tidak dipakai lagi
+        static::updated(function (User $user) {
+            if ($user->wasChanged('password')) {
+                \App\Support\ResetPassword::sudahDiganti($user->id);
+            }
+        });
+    }
+
     // Relasi ke databse Absensi
     public function absensi()
     {

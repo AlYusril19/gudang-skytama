@@ -17,6 +17,9 @@ Rute di [routes/web.php](../routes/web.php) memakai middleware grup `web` (sessi
 | POST | `/login` | – | `LoginController@login` | Validasi `email`, `password`; redirect sesuai role (lihat bawah) |
 | POST | `/logout` | `logout` | `LoginController@logout` | `Auth::logout()` lalu redirect `/` |
 | GET | `/sesi/detak` | `sesi.detak` | `SesiController@detak` | v1.12: `auth` + `akun.web`. Dipanggil `public/js/sesi-diam.js` saat user aktif (≥ 60 detik sekali); JSON `{token, batas}` (token CSRF terbaru) |
+| GET | `/cari?q=&jenis=` | `cari.index` | `PencarianController@index` | v1.16.3: `auth` + `akun.web`, tanpa izin khusus; hasil disaring per izin. Tanpa `jenis` = 8 per jenis; dengan `jenis` = 30/halaman |
+| GET | `/cari/cepat?q=` | `cari.cepat` | `PencarianController@cepat` | v1.16.3: JSON untuk dropdown kotak cari, 4 per jenis. Batas 240/menit per user (`throttle:cari-panel`) |
+| PUT | `/tema` | `tema.update` | `TemaController@update` | v1.16: `auth` + `akun.web`, tanpa izin khusus. Simpan tema milik sendiri: `tema`, `warna` (`#rrggbb`), `kulit`, `sisi`, `menu`, `bar`, `isi` (sebagian boleh), atau `bawaan=true`. JSON `{isi, atribut}`; nilai asing → 422 |
 | POST | `/sesi/habis` | `sesi.habis` | `SesiController@habis` | v1.12: logout otomatis saat diam → `/login` + pesan. **Dikecualikan dari CSRF** (token bisa sudah kedaluwarsa; akibat terburuk user keluar dari sesinya sendiri) |
 | GET/POST | `/register` | – | – | **Dinonaktifkan** (`register => false`) — 404 |
 | GET | `/password/reset` | `password.request` | `ForgotPasswordController@showLinkRequestForm` | Laravel UI standar |
@@ -55,7 +58,7 @@ akses ke halaman ini." (sama dengan `RoleMiddleware`; sebelum v1.7 redirect ke `
 | `barang.lihat` / `barang.kelola` | `barang.index`, `barang.show` / sisanya + `barang.toggleStatus`, `delete-image` |
 | `kategori.kelola` | `kategori.*` |
 | `pembelian.lihat` / `pembelian.kelola` | `pembelian.index`, `pembelian.show` / sisanya + `pembelian.getHargaBeli` |
-| `penjualan.lihat` / `penjualan.kelola` | `penjualan.index`, `penjualan.show` / sisanya + `/get-harga-jual`, `/get-stok/{id}` |
+| `penjualan.lihat` / `penjualan.kelola` | `penjualan.index`, `penjualan.show`, `penjualan.struk` (+ `pembayaran.lihat`) / sisanya + `/get-harga-jual`, `/get-stok/{id}` |
 | `barang_masuk.lihat`, `barang_keluar.lihat` | `pembelian.indexBarangMasuk`, `penjualan.indexBarangKeluar` |
 | `customer.kelola`, `supplier.kelola` | `customer.*`, `supplier.*` (`supplier.store` juga dengan `pembelian.kelola`) |
 | `user.kelola` | `users.*`, `user.toggleStatus` |
@@ -102,6 +105,7 @@ Aksi yang tidak diimplementasikan (method kosong) mengembalikan halaman kosong `
 
 | Method | URI | Nama | Handler | Respons |
 |---|---|---|---|---|
+| POST | `/admin/users/{user}/reset-password` | `users.reset-password` | `UserController@resetPassword` | v1.16.5: `role:superadmin`. JSON `{password}` (tampil sekali, `no-store`); akun sendiri/nonaktif → 422 |
 | POST | `/admin/users/toggle-status` | `user.toggleStatus` | `UserController@toggleStatus` | JSON |
 | POST | `/admin/barang/toggle-status` | `barang.toggleStatus` | `BarangController@toggleStatus` | JSON |
 | DELETE | `/delete-image/{id}` | `delete-image` | `BarangController@deleteImage` | JSON |
@@ -203,6 +207,7 @@ akun aktif ber-izin `transaksi.setujui`; disetujui/ditolak → pengaju. `/get-st
 | POST | `/admin/pembayaran/{jenis}/{id}` | `pembayaran.store` | + `pembayaran.catat` | `jenis` = `penjualan`/`pembelian`/`order`. Milik teknisi, melebihi sisa, atau kas tidak cocok metode → ditolak |
 | POST | `/admin/pembayaran/{pembayaran}/batal` | `pembayaran.batal` | + `pembayaran.batal` | `alasan_batal` wajib |
 | GET | `/admin/pembayaran/{pembayaran}/bukti` | `pembayaran.bukti` | `pembayaran.lihat` | Berkas disk `local`, tidak pernah publik |
+| GET | `/admin/penjualan/{penjualan}/struk` | `penjualan.struk` | `penjualan.lihat` + `pembayaran.lihat` | v1.16.4, `PenjualanController@struk`, hanya baca. Struk siap cetak, membuka dialog cetak. Selain `lunas` (belum, sebagian, lebih bayar, tidak dicatat, milik teknisi, ongkir order belum diisi) → kembali ke detail dengan pesan |
 | GET/POST/PUT/DELETE | `/admin/kas-rekening[/{kas}]` | `kas-rekening.*` | `kas_rekening.kelola` | Yang sudah dipakai: jenis, bank, nomor terkunci dan tidak bisa dihapus |
 | GET/POST | `/admin/integrasi-finance`, `/{klien}/cabut` | `integrasi-finance.*` | `role:superadmin` | Token tampil sekali |
 
@@ -212,8 +217,21 @@ Hapus penjualan/pembelian, batal order, dan hapus supplier ditolak selama masih 
 
 Semua butuh session login dengan izin terkait (lihat §2) dan token CSRF untuk method non-GET.
 
+### `GET /admin/barang?segar=1` (v1.16.2)
+Pembaruan otomatis Daftar Barang, dipanggil `public/js/barang-live.js` tiap 5 detik selama tab terlihat. Izin `barang.lihat`, filter
+(`search`, `kategori`, `status`, `stok_minimal`, `order_by`, `direction`) sama dengan halaman. `BarangController@index` → `segar`.
+
+| Tambahan query | Respons |
+|---|---|
+| `sidik=<sidik terakhir>`, tidak ada perubahan | `{"sama": true}` |
+| `sidik` berbeda / kosong | `{"sidik", "baris": [[id, sidik_baris], …] sesuai urutan tampil, "jumlah": {semua, aktif, arsip, restok, tampil}}` |
+| `ambil=1,2` (maks. 200) | `{"html": {"1": "<tr>…"}}`; hanya barang yang lolos filter |
+
+Kolom baru yang tampil di baris → tambahkan juga ke `Barang::sidikDaftar()`, kalau tidak perubahannya tidak ikut tampil otomatis.
+Header `X-Sesi-Latar: 1`, jadi tidak memperpanjang sesi.
+
 ### `POST /admin/barang/toggle-status`
-Dipakai di [index_barang.blade.php](../resources/views/barang/index_barang.blade.php).
+Dipakai di Daftar Barang ([barang-live.js](../public/js/barang-live.js)).
 
 | Field | Keterangan |
 |---|---|
@@ -263,7 +281,11 @@ Lihat [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
 ## 5. Pencarian & paginasi (v1.7)
 
-Kotak search di navbar mengirim `?search=` ke `$route` milik halaman aktif (default: halaman barang).
+**Sejak v1.16.3** kotak cari di navbar mencari semua isi panel (`Support/Pencarian`): hasil muncul saat mengetik, Enter membuka `/cari`.
+Semua kata harus cocok, boleh di kolom berbeda. Hasil mengikuti izin user. Harga beli tidak dicari dan tidak ditampilkan. Isi pesan
+pribadi tidak bisa dicari karena terenkripsi; yang dicari nama lawan bicaranya.
+
+Saring per halaman tetap ada: `?search=` ke `$route` milik halaman aktif, lewat baris "Saring daftar di halaman ini" di dropdown.
 
 | Halaman | Kolom yang dicari | Paginasi |
 |---|---|---|
@@ -346,7 +368,6 @@ Query `bulan`, `tahun` (default bulan berjalan). Menghitung untuk bulan terpilih
 | Pembelian | `SUM(pembelian.total_harga)` dengan `kegiatan IS NULL` |
 | Penjualan | `SUM(penjualan.total_harga)` dengan `customer_id IS NOT NULL` |
 | Perbaikan | `SUM(penjualan.total_harga)` dengan `kegiatan = 'perbaikan'` |
-| Stok minim | jumlah barang aktif, `stok <= stok_minimal`, bukan "second" |
 | Total aset | `Σ harga_beli × stok` barang aktif — **v1.8.1: stok normal saja** (rusak/second/hilang tidak dihitung). Bulan yang sudah lewat memakai angka terkunci `aset_bulanan` bila ada (badge "Terkunci"); bulan berjalan = live. Persen = vs aset terkunci bulan sebelumnya |
 | Barang rusak (v1.8.1) | `Σ harga_beli × stok_rusak` semua barang (kerugian yang masih di gudang); bulan terkunci = angka saat dikunci |
 | Barang hilang (v1.8.1) | `Σ jumlah × harga_beli` `mutasi_stok` jenis `hilang` pada bulan terpilih; bulan terkunci = angka saat dikunci |
@@ -356,8 +377,24 @@ Bulan sebelumnya 0 tapi sekarang ada nilai → tampil "Bulan lalu Rp 0" (dulu "0
 `bulan`/`tahun` di luar rentang (bulan bukan 1–12, tahun < 2000 atau > tahun depan) → kembali ke bulan berjalan (dulu
 bulan=13 meloncat ke Januari tahun berikutnya, tahun teks → error 500). Persen bulan berjalan membandingkan bulan
 yang belum selesai dengan bulan lalu penuh — wajar bila awal bulan terlihat turun.
-Kartu rusak/hilang menampilkan "View More" hanya bila punya izin `stok_kondisi.lihat` / `barang_hilang.lihat`.
-Partial persen: `admin/partials/banding_bulan.blade.php`.
+Partial persen: `admin/partials/banding_bulan.blade.php` (`netral` = tanpa warna baik/buruk, untuk pembelian & perbaikan).
+
+**Isi per izin (v1.16.1, `Support/Beranda`).** Mengikuti izin, bukan nama role; bagian tanpa izin tidak dihitung.
+
+| Bagian | Izin |
+|---|---|
+| Aksi cepat | `penjualan.kelola` / `penjualan.ajukan`, `pembelian.kelola` / `pembelian.ajukan`, `barang.kelola` / `barang.lihat` |
+| Perlu ditindaklanjuti (hanya yang jumlahnya > 0) | pengajuan menunggu: `transaksi.setujui`; pengajuan sendiri ditolak 7 hari / menunggu: `*.ajukan`; order baru & siap kirim: `order.lihat`; stok menipis: `barang.lihat`; tagihan: `pembayaran.lihat`; scheduler mati: `server.kesehatan` |
+| Kartu Penjualan / Pembelian / Perbaikan | `penjualan.lihat` / `pembelian.lihat` / `barang_keluar.lihat` |
+| Kartu Total aset (Rp) | `barang.kelola`; tanpa itu tetapi punya `barang.lihat` → kartu **Stok normal** (unit, tanpa nilai modal) |
+| Kartu Barang rusak / hilang | `stok_kondisi.lihat` / `barang_hilang.lihat` |
+| Grafik 12 bulan sampai bulan terpilih | seri penjualan: `penjualan.lihat`; seri pembelian: `pembelian.lihat` (syarat sama dengan kartunya) |
+| Paling banyak keluar, Stok menipis | `barang.lihat` |
+| Pengajuan | penyetuju: antrean menunggu (disembunyikan bila kosong); pengaju: miliknya sendiri |
+| Transaksi terbaru | gabungan jenis yang boleh dilihat |
+
+`/staff` (`OperatorBerandaController@index`): pesan & notifikasi belum dibaca, pintasan profil/panduan, notifikasi terbaru; aksi cepat
+dan pekerjaan menunggu ikut muncul bila superadmin memberi izinnya ke role itu.
 
 ### Kondisi stok & barang hilang (v1.8, `StokKondisiController`, `BarangHilangController`)
 - Menu **Kondisi Stok** → *Stok Rusak & Second* dan *Barang Hilang*.

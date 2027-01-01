@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Support\ResetPassword;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Listeners\SendEmailVerificationNotification;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
@@ -25,7 +27,8 @@ class EventServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // v1.16.5: sesi yang dimulai sebelum password direset superadmin dikenali dari catatan ini
+        Event::listen(fn (Login $e) => ResetPassword::catatLogin($e->guard, (int) $e->user->getAuthIdentifier()));
     }
 
     /**

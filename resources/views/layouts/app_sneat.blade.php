@@ -18,7 +18,7 @@
   dir="ltr"
   data-theme="theme-default"
   data-assets-path="{{ asset('sneat') }}/assets/"
-  data-template="vertical-menu-template-free"
+  data-template="vertical-menu-template-free"{!! \App\Support\Tema::html() !!}
 >
   <head>
     <meta charset="utf-8" />
@@ -69,6 +69,7 @@
     <!--! Template customizer & Theme config files MUST be included after core stylesheets and helpers.js in the <head> section -->
     <!--? Config:  Mandatory theme config file contain global vars & default theme options, Set your preferred theme option in this file.  -->
     <script src="{{ asset('sneat') }}/assets/js/config.js"></script>
+    @include('layouts.partials.tema_kepala')
   </head>
 
   <body>
@@ -164,23 +165,7 @@
             </div>
 
             <div class="navbar-nav-right d-flex align-items-center" id="navbar-collapse">
-              <!-- Search -->
-              <form action="{{ $route ?? route('barang.index') }}" method="GET">
-                <div class="navbar-nav align-items-center">
-                  <div class="nav-item d-flex align-items-center">
-                    <i class="bx bx-search fs-4 lh-0"></i>
-                    <input
-                      type="text"
-                      name="search"
-                      class="form-control border-0 shadow-none"
-                      placeholder="{{ $titleSearch ?? 'Search Barang' }}"
-                      aria-label="{{ $titleSearch ?? 'Search Barang' }}"
-                      value="{{ request('search') }}"
-                    />
-                  </div>
-                </div>
-              </form>
-              <!-- /Search -->
+              @include('layouts.partials.cari_global')
 
               <ul class="navbar-nav flex-row align-items-center ms-auto">
                 <!-- Place this tag where you want the button to render. -->
@@ -227,6 +212,12 @@
                       <a class="dropdown-item" href="{{ route('profil.edit') }}">
                         <i class="bx bx-user me-2"></i>
                         <span class="align-middle">Profil Saya</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a class="dropdown-item" href="#" role="button" data-tema-buka>
+                        <i class="bx bx-palette me-2"></i>
+                        <span class="align-middle">Atur Tampilan</span>
                       </a>
                     </li>
                     {{-- <li>
@@ -389,9 +380,11 @@
     </script>
 
     {{-- Logout otomatis saat diam + penanganan sesi habis untuk AJAX (v1.12.0) --}}
-    <script src="{{ asset('js/sesi-diam.js') }}?v=1"
+    <script src="{{ asset('js/sesi-diam.js') }}?v=2"
       data-batas="{{ (int) config('session.batas_diam', 600) }}" data-peringatan="30"
       data-detak="{{ route('sesi.detak') }}" data-habis="{{ route('sesi.habis') }}" data-login="{{ route('login') }}"></script>
+
+    @include('layouts.partials.tema_panel')
 
     @yield('js')
 

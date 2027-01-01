@@ -39,45 +39,100 @@ class BarangController extends Controller
     }
 
     /**
-     * Display a listing of the resource.
+     * Daftar barang panel. `?segar=1` (dipakai public/js/barang-live.js) → JSON untuk pembaruan otomatis, filter sama.
      */
     public function index(Request $request)
     {
         [$orderBy, $direction] = $this->sorting($request);
         $search = trim((string) $request->get('search'));
-        $status = $request->get('status'); // Tambahkan parameter untuk status
-        $stokMinimal = $request->has('stok_minimal');
-        $kategori = $request->get('kategori'); // Tambahkan parameter untuk status
+        $kategori = $request->get('kategori');
+
+        $query = $this->daftarQuery($search, $kategori)
+            ->when($request->has('stok_minimal'), fn ($q) => $q->whereRaw(self::SQL_RESTOK))
+            ->when($request->get('status'), fn ($q, $status) => $q->where('status', $status))
+            ->orderByRaw("status = 'aktif' DESC")
+            // Terlaris dulu hanya untuk urutan bawaan; bila user memilih kolom, kolom itu yang menentukan.
+            ->when(! $request->filled('order_by'), fn ($q) => $q->orderBy('populer', 'desc'))
+            ->orderBy($orderBy, $direction)->orderBy('id');
+        $jumlah = $this->daftarQuery($search, $kategori, false)->toBase()->selectRaw(
+            "COUNT(*) semua, COALESCE(SUM(status = 'aktif'), 0) aktif, COALESCE(SUM(status = 'arsip'), 0) arsip, COALESCE(SUM(" . self::SQL_RESTOK . '), 0) restok'
+        )->first();
+        $jumlah = array_map('intval', (array) $jumlah);
+
+        // Sidik dihitung sebelum datanya diambil: perubahan di sela keduanya terbaca pada pengecekan berikutnya, tidak terlewat.
+        $sidik = $request->filled('ambil') ? '' : $this->sidikDaftar($query, $jumlah);
+        if ($request->boolean('segar') && $sidik !== '' && hash_equals($sidik, (string) $request->get('sidik'))) {
+            return response()->json(['sama' => true]);
+        }
+        $barangs = $query->get();
+        $jumlah['tampil'] = $barangs->count();
+
+        if ($request->boolean('segar')) {
+            return $this->segar($request, $barangs, $jumlah, $sidik);
+        }
 
         $kategoris = Kategori::all();
+        $this->muatKomentar($barangs);
 
-        // Eager load kategori & galeri: view memakai keduanya per baris (sebelumnya N+1 query).
-        $barangs = Barang::with('kategori', 'galeri')
-        ->when($search !== '', function ($query) use ($search) {
-            return $query->where(function ($q) use ($search) {
-                $q->where('nama_barang', 'like', "%{$search}%")
-                  ->orWhere('kode_barang', 'like', "%{$search}%");
-            });
-        })
-        ->when($status, function ($query, $status) {
-            return $query->where('status', $status);
-        })
-        ->when($kategori, function ($query, $kategori) {
-            return $query->where('kategori_id', $kategori);
-        })
-        ->when($stokMinimal, function ($query) {
-            return $query->whereColumn('stok', '<=', 'stok_minimal')
-                         ->where('nama_barang', 'not like', '%second%')
-                         ->where('status', '!=', 'arsip');
-        })
-        ->orderByRaw("status = 'aktif' DESC")
-        ->orderBy('populer', 'desc')
-        ->selectRaw('*, stok <= stok_minimal AS is_stok_minim, status = "aktif" AS is_aktif, nama_barang not like "%second%" AS isnot_second')
-        ->withCount('komentar') // v1.10: jumlah diskusi per baris; setelah selectRaw supaya SQL-nya "*, ..., (count)"
-        ->orderBy($orderBy, $direction)
-        ->get();
+        return view('barang.index_barang', compact('barangs', 'orderBy', 'direction', 'search', 'kategoris', 'jumlah', 'sidik'));
+    }
 
-        return view('barang.index_barang', compact('barangs', 'orderBy', 'direction', 'search', 'kategoris'));
+    /** Barang yang perlu dibeli lagi: sama dengan tab Re-Stok sejak awal. */
+    private const SQL_RESTOK = "(stok <= stok_minimal AND nama_barang NOT LIKE '%second%' AND status != 'arsip')";
+
+    /** Query daftar panel: pencarian + kategori (tab status ditambahkan pemanggil). */
+    private function daftarQuery(string $search, $kategori, bool $lengkap = true)
+    {
+        return Barang::query()
+            ->when($search !== '', fn ($query) => $query->where(function ($q) use ($search) {
+                $q->where('nama_barang', 'like', "%{$search}%")->orWhere('kode_barang', 'like', "%{$search}%");
+            }))
+            ->when($kategori, fn ($query) => $query->where('kategori_id', $kategori))
+            // withCount setelah selectRaw supaya SQL-nya "*, ..., (count)"
+            ->when($lengkap, fn ($query) => $query->with('kategori', 'galeri')
+                ->selectRaw('*, ' . self::SQL_RESTOK . ' AS is_restok')->withCount('komentar'));
+    }
+
+    /** Komentar terbaru untuk tooltip tombol diskusi; hanya untuk baris yang benar-benar dirender. */
+    private function muatKomentar($barangs): void
+    {
+        $barangs->load(['komentar' => fn ($k) => $k->latest()->latest('id')->with('user:id,name,photo')]);
+    }
+
+    /**
+     * Sidik seluruh daftar, dihitung dari baris mentah tanpa membuat model (dipanggil tiap 5 detik per halaman terbuka).
+     * Boleh berubah walau tampilan sama (mis. updated_at); saat itu sidik per baris yang menentukan apa yang diganti.
+     */
+    private function sidikDaftar($query, array $jumlah): string
+    {
+        return md5(serialize([
+            $query->toBase()->get()->all(), $jumlah,
+            Kategori::toBase()->get(['id', 'nama_kategori', 'satuan'])->all(),
+            Galeri::toBase()->selectRaw('COUNT(*) n, MAX(id) akhir, SUM(id) jumlah, MAX(updated_at) ubah')->first(),
+        ]));
+    }
+
+    /**
+     * JSON pembaruan otomatis. Tanpa `ambil`: {sama:true} bila `sidik` masih cocok, atau urutan [id, sidik] + jumlah tab.
+     * Dengan `ambil=1,2`: HTML baris-baris itu saja (maks. 200 sekali minta).
+     */
+    private function segar(Request $request, $barangs, array $jumlah, string $sidik)
+    {
+        if ($request->filled('ambil')) {
+            $ids = array_slice(array_map('intval', explode(',', (string) $request->get('ambil'))), 0, 200);
+            $pilih = $barangs->whereIn('id', $ids)->values();
+            $this->muatKomentar($pilih);
+
+            return response()->json(['html' => (object) $pilih->mapWithKeys(
+                fn ($b) => [$b->id => view('barang.partials.baris_barang', ['barang' => $b])->render()]
+            )->all()]);
+        }
+
+        return response()->json([
+            'sidik' => $sidik,
+            'baris' => $barangs->map(fn ($b) => [$b->id, $b->sidikDaftar()])->all(),
+            'jumlah' => $jumlah,
+        ]);
     }
 
     /**

@@ -50,8 +50,8 @@ Kolom **Izin** = kode di middleware `izin:`; superadmin selalu lolos.
 |---|---|---|---|---|---|
 | Login / logout web | `/`, `/login`, `/logout` | `Auth\LoginController@showLoginForm/login/logout` | `auth/login` | `users` | — |
 | Halaman awal setelah login | `/operator/dashboard` (`operator.dashboard`) | `ProfilController@halamanAwal` → `HakAksesGudang::halamanAwal()` | — | — | login |
-| Dashboard admin | `/admin/dashboard` (`dashboard.*`) | `AdminBerandaController@index` (aset/rusak/hilang lewat `Support/AsetGudang`) | `admin/beranda`, `admin/partials/banding_bulan` | barang, penjualan, pembelian, `MutasiStok`, `AsetBulanan` | `dashboard.lihat` |
-| Barang | `/admin/barang` (`barang.*`), `barang.toggleStatus`, `delete-image` | `BarangController` | `barang/index_barang`, `create_barang`, `edit_barang`, `show_barang` | `Barang`, `Galeri`, `Kategori` | `barang.lihat` / `barang.kelola` |
+| Dashboard admin | `/admin/dashboard` (`dashboard.*`) | `AdminBerandaController@index` (aset/rusak/hilang lewat `Support/AsetGudang`; bagian lain per izin lewat `Support/Beranda`) | `admin/beranda`, `admin/partials/banding_bulan`, `beranda_kepala`, `beranda_tugas`; `public/css/beranda.css` | barang, penjualan, pembelian, `MutasiStok`, `AsetBulanan` | `dashboard.lihat` |
+| Barang | `/admin/barang` (`barang.*`), `barang.toggleStatus`, `delete-image` | `BarangController` | `barang/index_barang` (baris: `partials/baris_barang`; pembaruan otomatis: `public/js/barang-live.js`, `public/css/daftar-barang.css`), `create_barang`, `edit_barang`, `show_barang` | `Barang`, `Galeri`, `Kategori` | `barang.lihat` / `barang.kelola` |
 | Kategori | `/admin/kategori` (`kategori.*`) | `KategoriController` | `barang/*_kategori_barang` | `Kategori` | `kategori.kelola` |
 | Pembelian (dari supplier) | `/admin/pembelian` (`pembelian.*`), `pembelian.getHargaBeli` | `PembelianController@index/show/create/store/edit/update/destroy` | `pembelian/index_pembelian`, `show_pembelian` (v1.14, + diskusi), `create_pembelian`, `edit_pembelian` | `Pembelian`, `PembelianBarang` | `pembelian.lihat` / `pembelian.kelola` |
 | Barang Masuk (dari teknisi) | `/admin/barang-masuk` (`pembelian.indexBarangMasuk`) | `PembelianController@indexBarangMasuk` | `pembelian/index_barang_masuk` | `pembelian` dengan `kegiatan` terisi | `barang_masuk.lihat` |
@@ -69,14 +69,17 @@ Kolom **Izin** = kode di middleware `izin:`; superadmin selalu lolos.
 | Profil sendiri | `/profil`, `/profil/password`, `/profil/foto` (`profil.*`) | `ProfilController` | `profil/edit` | `User` | login |
 | Order katalog online (v1.9) | `/admin/order` (`katalog-order.*`) | `KatalogOrderController` (konfirmasi lewat `Support/Katalog::catatPenjualan`) | `katalog_admin/order_index`, `order_show` | `KatalogOrder`, `KatalogOrderBarang` → `Penjualan` | `order.lihat` / `order.kelola` |
 | Pembayaran & Tagihan Gudang (v1.15) | `/admin/tagihan` (`tagihan.index`), `/admin/pembayaran/*` (`pembayaran.store/batal/bukti`) | `PembayaranController` → `Support/Pembayaran` | `pembayaran/_kartu` (dipakai detail penjualan, pembelian, order), `pembayaran/tagihan` | `PembayaranTransaksi`, `KasRekening` | `pembayaran.lihat` / `.catat` / `.batal` |
+| Cetak struk penjualan lunas (v1.16.4) | `/admin/penjualan/{id}/struk` (`penjualan.struk`) | `PenjualanController@struk`; syarat cetak `Support/Pembayaran::alasanTanpaStruk` (dipakai tombol dan server) | `penjualan/struk` (berdiri sendiri, tanpa tema panel); tombol di `penjualan/index_penjualan` dan `pembayaran/_kartu`; nama toko `config('katalog.nama_toko')`, WA dari Setting Katalog | `Penjualan`, `PembayaranTransaksi` | `penjualan.lihat` + `pembayaran.lihat` |
 | Kas & Rekening (v1.15) | `/admin/kas-rekening` (`kas-rekening.*`) | `KasRekeningController` | `pembayaran/kas_rekening` | `KasRekening` | `kas_rekening.kelola` |
 | Integrasi Finance (v1.15) | `/admin/integrasi-finance` (`integrasi-finance.*`) | `IntegrasiFinanceController` | `admin/integrasi_finance` | `KlienFinance` | `role:superadmin` |
 | Setting katalog (v1.9) | `/admin/katalog-setting` (`katalog-setting.*`) | `KatalogSettingController` | `katalog_admin/setting` | `KatalogOngkirZona`, `KatalogDiskonMitra`, settings `katalog_*` | `katalog.atur` |
 | Pesan pribadi (v1.10) | `/pesan` (`pesan.*`) | `PesanController` → `Support/PesanPribadi` | `pesan/index`, `pesan/_avatar` | `PesanPercakapan`, `Pesan` (isi `encrypted`) | login web (peserta saja) |
 | Diskusi data (v1.10) | `/komentar/{jenis}/{id}` (`komentar.*`) | `KomentarController` → `Support/Diskusi` | `komentar/_tombol` (tombol diskusi di kolom Aksi) + `komentar/_modal` (popup, muat/kirim lewat JSON) + `_gaya_tabel`, dipakai daftar penjualan/pembelian/pengajuan (controller eager-load `komentar.user`) dan daftar barang — v1.14; `komentar/_aset` = gaya + skrip `window.Diskusi.siapkan()`, `komentar/_utas` (di-include `barang/show_barang`, `penjualan/show_penjualan`, `pembelian/show_pembelian`, `pengajuan/show` — v1.14), `komentar/show` | `Komentar`, `komentar_mention` | izin melihat data (`Diskusi::JENIS`) |
 | Panduan pemakaian (v1.11) | `/panduan` (`panduan.index`) | `PanduanController@index` → `Support/Panduan` | `panduan/index` (search, tab role, accordion; JS di view) | — (isi di `config/panduan.php`) | login web |
+| Cari semua isi panel (v1.16.3) | `GET /cari`, `/cari/cepat` | `PencarianController` → `Support/Pencarian` | `layouts/partials/cari_global`, `cari/index`; `public/js/cari-global.js`, `public/css/tampilan.css` | semua tabel data (hanya baca) | — (disaring per izin tiap jenis) |
+| Atur Tampilan / tema per user (v1.16) | `PUT /tema` (`tema.update`) | `TemaController@update` → `Support/Tema` | `layouts/partials/tema_kepala` (CSS di `<head>`), `tema_panel` (panel); `public/js/tema.js`, `public/css/tampilan.css` | tabel `tema_pengguna` | — (login web, milik sendiri) |
 | Notifikasi lonceng (v1.10) | `/notifikasi` (`notifikasi.*`) | `NotifikasiController`; kirim di `Diskusi::beriTahu` | `notifikasi/index`, `layouts/partials/navbar_notifikasi` | `notifications`, `Notifications/KomentarBaru` | login web |
-| Beranda staff | `/staff` (`operator.index`) | `OperatorBerandaController@index` | `operator/beranda` | — | `beranda.staff` |
+| Beranda staff | `/staff` (`operator.index`) | `OperatorBerandaController@index` → `Support/Beranda` | `operator/beranda` (partial sama dengan dashboard) | — | `beranda.staff` |
 
 Hapus penjualan/pembelian milik user lain butuh `transaksi.hapus_semua`.
 
@@ -95,6 +98,7 @@ Detail perilaku tiap fitur: [WEB_ROUTES.md §6](WEB_ROUTES.md#6-perilaku-fitur-d
 | `izin:<kode,…>` | `Http/Middleware/IzinMiddleware.php` | Rute panel web. Salah satu kode cukup. Belum login → `/login`, ditolak → 403. Jangan dipasang di api.php |
 | `akun.web` | `Http/Middleware/AkunWebAktif.php` | Grup panel: keluarkan sesi akun arsip atau tanpa izin web |
 | `SesiDiam` | `Http/Middleware/SesiDiam.php` + `public/js/sesi-diam.js` + `SesiController` | v1.12: logout otomatis saat diam (grup `web`, `session.batas_diam`). JS: hitung diam, peringatan 30 dtk, sinkron antar-tab, detak + token CSRF, pemberitahuan 401/419 untuk AJAX/fetch. Request latar (polling) → kirim header `X-Sesi-Latar` agar tidak dihitung aktivitas |
+| Form kedaluwarsa (419) | `Support/FormKedaluwarsa.php` (dipasang di `Exceptions/Handler.php`) + `public/js/login-segar.js` | v1.16: form biasa dengan token CSRF lama dialihkan (tamu → login, sudah login → form asal + isian, katalog → halaman katalog asal). AJAX/fetch tetap 419. Form login baru → beri atribut `data-login-segar` dan muat skripnya |
 | `akun.aktif` | `Http/Middleware/EnsureAccountActive.php` | API: token akun dengan `status` ≠ `aktif` → 401 |
 | `bukan.mitra` | `Http/Middleware/DenyMitraWrite.php` | API tulis stok: role `mitra` → 403 |
 | `role:<role,…>` | `Http/Middleware/RoleMiddleware.php` | Pola lama; kini hanya `/admin/hak-akses` |
@@ -102,6 +106,7 @@ Detail perilaku tiap fitur: [WEB_ROUTES.md §6](WEB_ROUTES.md#6-perilaku-fitur-d
 | `DataTeknisi` | `Support/DataTeknisi.php` | Baca DB teknisi (koneksi `teknisi`, env `TEKNISI_DB_DATABASE`); tidak diatur/gagal = alasan penolakan. `pemakaianKolom()` mencari kolom berisi id di semua tabel teknisi |
 | `PemakaianCustomer` | `Support/PemakaianCustomer.php` | Alasan customer tidak boleh dihapus: penjualan, akun mitra, 5 tabel teknisi |
 | `PemakaianPenjualan` | `Support/PemakaianPenjualan.php` | v1.15: alasan penjualan tidak boleh dihapus dari panel: masih ada di tagihan teknisi (tabel `penjualan` teknisi) |
+| `ResetPassword` | `Support/ResetPassword.php` | v1.16.5: `reset()` (password sementara, cabut token, catat), `terakhir()`/`sesiUsang()` dipakai `AkunWebAktif` & `Katalog::mitra()`, `emailSiap()` untuk halaman login. Popup `admin/partials/reset_password`; perintah `user:reset-password` |
 | `PemakaianUser` | `Support/PemakaianUser.php` | Alasan user tidak boleh dihapus: penjualan/pembelian/customer/absensi gudang, pencatat pembayaran & token finance (v1.15), `users` cermin teknisi, kolom teknisi `user_id`/`teknisi_id`/`mitra_id`/`pengirim_id`/`*_oleh` |
 | `RecordsOncePerLaporan` | `Http/Controllers/Concerns/RecordsOncePerLaporan.php` | `kunciBarang()` (lock baris barang urut id), `isiSama()` (bandingkan jumlah per barang + kondisi, v1.8) |
 | `KondisiStok` | `Support/KondisiStok.php` | v1.8: kondisi `normal`/`second`/`rusak` → kolom stok (`kolom()`), `normalisasi()` (kosong = normal), `hargaJual()` (harga second), katalog `JENIS` mutasi, `catat()` / `batalkan()` mutasi dengan cek stok asal |
@@ -109,12 +114,15 @@ Detail perilaku tiap fitur: [WEB_ROUTES.md §6](WEB_ROUTES.md#6-perilaku-fitur-d
 | Layout staff | `resources/views/layouts/app_sneat_client.blade.php` | Halaman `/staff` (sidebar sama dengan layout utama) |
 | Helper | `app/Helpers/helpers.php` | `formatRupiah()`, `sendTelegramMessage()` |
 | Pembersih token | `Console/Commands/PruneIdleTokens.php` | `token:prune-idle {--days=} {--dry-run}` |
+| Isi dashboard | `Support/Beranda.php` | v1.16.1: `aksiCepat()`, `perluTindakan()`, `tren()`, `barangTerlaris()`, `stokMenipis()`, `transaksiTerbaru()`, `pengajuan()`; semua menurut izin user. Bagian baru → tambah di sini + `admin/beranda`, daftar izinnya di WEB_ROUTES |
 | Aset & kerugian | `Support/AsetGudang.php` | v1.8.1: `hitung($awalBulan)` (aset stok normal, rusak, hilang bulan itu), `kunci($awalBulan)` (simpan ke `aset_bulanan` bila belum ada) |
 | Katalog | `Support/Katalog.php` | v1.9: `mitra()` (guard `katalog`), `dipesan()` (stok semu = order baru), `tersedia()`, `labelStok()`, `diskonUntuk()`/`harga()`, `buatKode()`, `normalisasiHp()`, `linkWa()`, `kabariAdmin()` (Telegram), `catatPenjualan()` (order → penjualan, kunci barang) |
-| Pembayaran | `Support/Pembayaran.php` | v1.15: `queryTagihan()` = satu-satunya aturan transaksi milik gudang (dipakai panel dan API), `untuk()`/`untukBanyak()` (ringkasan; null = ditagih teknisi), `catat()`, `batalkan()`, `hubungkanOrder()`, `pastikanTanpaUang()` (jaga hapus/batal), `sinkron()`. Ditolak → `Exceptions/PembayaranDitolak` |
+| Pembayaran | `Support/Pembayaran.php` | v1.15: `queryTagihan()` = satu-satunya aturan transaksi milik gudang (dipakai panel dan API), `untuk()`/`untukBanyak()` (ringkasan; null = ditagih teknisi), `alasanTanpaStruk()`, `catat()`, `batalkan()`, `hubungkanOrder()`, `pastikanTanpaUang()` (jaga hapus/batal), `sinkron()`. Ditolak → `Exceptions/PembayaranDitolak` |
 | API finance | `Support/ApiFinance.php`, `Middleware/TokenFinance.php` | v1.15: bentuk data + kursor, `ringkasan()`; token klien, IP, HTTPS |
 | Diskusi | `Support/Diskusi.php` | v1.10: `JENIS` (data yang bisa didiskusikan + izin melihatnya), `petaMorph()` (dipasang di `AppServiceProvider`), `bolehLihat()`, `idPelihat()`, `utas()`, `kirim()` (mention + notifikasi + Telegram), `hapus()`, `kandidatMention()`; v1.14: `tagCepat()` (pembuat + admin), `kirimPrivat()` (lanjut ke pesan pribadi), `akses` per baris di `JENIS`, `lupakanMemo()` (test) |
 | Panduan | `Support/Panduan.php` | v1.11: `roleBisaPanel()`, `berlakuUntukRole()` (izin / izin_semua / untuk), `teks()` (`**tebal**` → `<strong>`, sisanya di-escape), `susun()` (topik per kategori + role + tautan) |
+| Pencarian | `Support/Pencarian.php` | v1.16.3: `JENIS` (jenis data + izinnya; satu method per jenis), `HALAMAN` (menu & aksi), `semua()` untuk dropdown, `satu()` berhalaman. Kata yang jarang dibatasi daftar id (maks 1000; di atas itu MariaDB sangat lambat), kata umum disaring per baris dari yang terbaru |
+| Tema | `Support/Tema.php` | v1.16: `BAWAAN`, `PILIHAN`, `milik()` (memo per request, aman bila tabel belum ada), `simpan()`, `html()` (atribut `<html>`), `turunan()` (warna dijaga tetap terbaca). `Console/Commands/BuatTemaCss` (`tema:css`) membuat `public/css/tema.css` dari CSS Sneat + `resources/css/tema-tambahan.css`; jangan edit `tema.css` langsung |
 | PesanPribadi | `Support/PesanPribadi.php` | v1.10: `kontak()`, `bolehDihubungi()`, `percakapan()`, `badge()` (memo per request, aman bila tabel belum ada), `daftar()`, `kirim()`, `tandaiDibaca()`, `format()`; v1.14: `isiHtml()` (escape lalu tautan panel relatif `/admin/…`, `/komentar/…` jadi link; JS `isiTeks` di `pesan/index` sama) |
 | Navbar pesan & lonceng | `resources/views/layouts/partials/navbar_notifikasi.blade.php` | v1.10: di-`@include` kedua layout sebelum dropdown avatar; badge diperbarui tiap 60 detik |
 | Kunci aset bulanan | `Console/Commands/KunciAsetBulanan.php` | `aset:kunci {--periode=YYYY-MM} {--dry-run}`; default bulan lalu; idempoten |
@@ -197,6 +205,9 @@ model, perbarui `DATABASE.md`. Kolom baru harus nullable/berdefault agar teknisi
 
 **Mengubah pencarian/daftar panel** → lihat [WEB_ROUTES.md §5](WEB_ROUTES.md#5-pencarian--paginasi-v17);
 bungkus `orWhere` dalam closure, eager-load relasi (`with()`), pakai `PER_PAGE`.
+
+**Menu atau jenis data baru** → tambahkan juga ke pencarian: menu di `Pencarian::HALAMAN`, data di `Pencarian::JENIS` + method-nya,
+dengan izin yang sama seperti halamannya. `PencarianTest` gagal bila ada menu sidebar yang belum terdaftar.
 
 ## 6. Jebakan yang sudah diketahui
 

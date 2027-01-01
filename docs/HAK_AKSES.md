@@ -50,7 +50,7 @@ Kolom "bawaan" = hasil migration = akses lama (`role:admin,superadmin` untuk pan
 | `kategori.kelola` | `/admin/kategori*` | ✔ | | | | |
 | `pembelian.lihat` | `pembelian.index`, `pembelian.show` | ✔ | | | | |
 | `pembelian.kelola` | `pembelian.create/store/edit/update/destroy`, `pembelian.getHargaBeli` | ✔ | | | | |
-| `penjualan.lihat` | `penjualan.index`, `penjualan.show` | ✔ | | | | |
+| `penjualan.lihat` | `penjualan.index`, `penjualan.show`, `penjualan.struk` (v1.16.4; butuh juga `pembayaran.lihat`) | ✔ | | | | |
 | `penjualan.kelola` | `penjualan.create/store/edit/update/destroy`, `/get-harga-jual`, `/get-stok/{id}` | ✔ | | | | |
 | `barang_masuk.lihat` | `pembelian.indexBarangMasuk` | ✔ | | | | |
 | `barang_keluar.lihat` | `penjualan.indexBarangKeluar` | ✔ | | | | |
@@ -169,6 +169,10 @@ memberi hitung mundur 30 detik. Middleware `SesiDiam` (grup `web`) jadi pengaman
 batas + 120 detik → logout + `/login` (JSON: 401 `{sesi_habis:true}`). Request dengan header `X-Sesi-Latar` (badge pesan
 berkala) tidak memperpanjang sesi. Hanya guard `web`; API (Sanctum) dan katalog mitra (guard `katalog`) tidak terpengaruh.
 
+**Login setelah sesi habis (v1.16).** Halaman login menyimpan token CSRF dari sesi saat dibuka. Bila sesi itu habis atau diganti
+tab lain, token tidak cocok dan dulu muncul "Page Expired"; Refresh mengirim ulang token yang sama. Sekarang
+`public/js/login-segar.js` mengambil token baru saat tombol Login ditekan. Pengamannya `Support/FormKedaluwarsa`.
+
 Dampak ke staff: sebelumnya staff melihat pesan *Permission Denied* tetapi sebenarnya tetap login dan bisa
 membuka `/staff`. Sekarang staff login normal dan langsung masuk `/staff`.
 
@@ -204,6 +208,24 @@ teknisi/billing (`UserController@apiUserUpdate`, `@apiUserProfilUpdate`):
 Mengganti email atau password di gudang juga berlaku untuk login teknisi & billing, karena keduanya login
 lewat API gudang. Token API yang sudah ada **tidak** dicabut saat password diganti (perilaku sama dengan
 `PUT /api/user/update`).
+
+### Reset password oleh superadmin (v1.16.5)
+
+`POST /admin/users/{user}/reset-password` (`UserController@resetPassword` → `Support/ResetPassword`), menu titik tiga di Daftar Akun.
+
+- Khusus `role:superadmin`, tidak bisa didelegasikan lewat Hak Akses: siapa pun yang bisa mereset bisa masuk sebagai user itu.
+- Password sementara dibuat sistem dan hanya ada di respons itu. Tidak masuk sesi, log, atau database (selain hash).
+- Semua token API dicabut, sesi panel gudang & katalog mitra yang dimulai sebelum reset dikeluarkan.
+- Panel gudang mengarahkan ke Ganti Password sampai diganti (`AkunWebAktif`). Mengganti lewat teknisi/billing juga dihitung (`User::booted`).
+- Akun sendiri dan akun nonaktif ditolak (422). Superadmin yang terkunci: `php artisan user:reset-password <email>` di server.
+
+**Dampak ke teknisi & billing:** kontrak API tidak berubah, kode mereka tidak perlu diubah. Token lama ditolak 401 seperti setelah logout.
+Sesi web teknisi yang sedang terbuka tetap tampil sampai habis waktu diamnya, tetapi permintaannya ke gudang ditolak. Teknisi dan billing
+tidak memaksa ganti password; user yang tidak punya akses panel gudang (magang, mitra) menggantinya lewat profil di web teknisi.
+
+**Reset lewat email (nanti):** rute bawaan `password/*` sudah ada, tetapi email server belum diatur. Setelah `MAIL_*` di `.env` diisi dan
+diuji, tautannya muncul sendiri di halaman login (`ResetPassword::emailSiap`). Sebelum diaktifkan: buat jalur itu juga mencabut token &
+sesi lama, rapikan tampilannya, dan pastikan email tiap user benar.
 
 ## 6. Hasil uji (database clone)
 
@@ -267,3 +289,6 @@ bisa menyimpan setting bot lewat form `/admin/setting/create` walau tidak punya 
 
 Rollback: kembalikan kode, lalu `php artisan migrate:rollback --step=1` bila ingin membuang tabel izin. Tanpa
 rollback migration pun aman, karena kode lama tidak membaca tabel ini.
+
+**Pencarian (v1.16.3):** `/cari` tidak punya izin sendiri. Tiap jenis hasil memakai izin halaman asalnya (`Pencarian::JENIS`), jadi
+role yang tidak boleh membuka Pembelian juga tidak melihat pembelian di hasil pencarian.

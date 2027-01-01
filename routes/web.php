@@ -56,6 +56,9 @@ Route::group(['middleware' => ['auth', 'akun.web']], function () {
     Route::resource('/admin/users', UserController::class)->middleware('izin:user.kelola');
     Route::post('/admin/users/toggle-status', [UserController::class, 'toggleStatus'])->name('user.toggleStatus')->middleware('izin:user.kelola');
 
+    // v1.16.5: khusus superadmin, tidak bisa didelegasikan (siapa pun yang bisa mereset bisa masuk sebagai user itu)
+    Route::post('/admin/users/{user}/reset-password', [UserController::class, 'resetPassword'])->whereNumber('user')->name('users.reset-password')->middleware('role:superadmin');
+
     Route::resource('/admin/barang', BarangController::class)->except(['index', 'show'])->middleware('izin:barang.kelola');
     Route::resource('/admin/barang', BarangController::class)->only(['index', 'show'])->middleware('izin:barang.lihat');
     Route::post('/admin/barang/toggle-status', [BarangController::class, 'toggleStatus'])->name('barang.toggleStatus')->middleware('izin:barang.kelola');
@@ -70,6 +73,7 @@ Route::group(['middleware' => ['auth', 'akun.web']], function () {
 
     Route::resource('/admin/penjualan', PenjualanController::class)->except(['index', 'show'])->middleware('izin:penjualan.kelola');
     Route::resource('/admin/penjualan', PenjualanController::class)->only(['index', 'show'])->middleware('izin:penjualan.lihat');
+    Route::get('/admin/penjualan/{penjualan}/struk', [PenjualanController::class, 'struk'])->whereNumber('penjualan')->name('penjualan.struk')->middleware(['izin:penjualan.lihat', 'izin:pembayaran.lihat']);
     Route::get('/admin/barang-keluar', [PenjualanController::class, 'indexBarangKeluar'])->name('penjualan.indexBarangKeluar')->middleware('izin:barang_keluar.lihat');
     Route::post('/get-harga-jual', [PenjualanController::class, 'getHargaJual'])->middleware('izin:penjualan.kelola,penjualan.ajukan');
     Route::get('/get-stok/{id}', [PenjualanController::class, 'getStok'])->middleware('izin:penjualan.kelola,penjualan.ajukan');
@@ -149,6 +153,11 @@ Route::group(['middleware' => ['auth', 'akun.web']], function () {
     Route::get('/admin/kesehatan-server/pasang-scheduler.sh', [\App\Http\Controllers\KesehatanServerController::class, 'skripScheduler'])->name('kesehatan-server.skrip-scheduler')->middleware('izin:server.kesehatan');
 
     // Profil milik sendiri: semua user yang login web gudang.
+    // v1.16: tema tampilan milik user sendiri (panel Atur Tampilan), tanpa izin khusus
+    Route::put('/tema', [\App\Http\Controllers\TemaController::class, 'update'])->name('tema.update');
+    // v1.16.3: pencarian semua isi panel; hasil disaring per izin di Support/Pencarian
+    Route::get('/cari', [\App\Http\Controllers\PencarianController::class, 'index'])->middleware('throttle:cari-panel')->name('cari.index');
+    Route::get('/cari/cepat', [\App\Http\Controllers\PencarianController::class, 'cepat'])->middleware('throttle:cari-panel')->name('cari.cepat');
     Route::get('/profil', [ProfilController::class, 'edit'])->name('profil.edit');
     Route::put('/profil', [ProfilController::class, 'update'])->name('profil.update');
     Route::put('/profil/password', [ProfilController::class, 'updatePassword'])->name('profil.password');

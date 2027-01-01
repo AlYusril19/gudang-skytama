@@ -91,8 +91,8 @@
   .pesan-kiri, .pesan-kanan { height: 100%; min-height: 0; }
   .pesan-isi { background: rgba(67, 89, 113, .03); }
   .gelembung { max-width: 75%; padding: .5rem .75rem; border-radius: .75rem; }
-  .gelembung-saya { background: #696cff; color: #fff; border-bottom-right-radius: .2rem; }
-  .gelembung-lawan { background: #fff; border: 1px solid #e4e6e8; border-bottom-left-radius: .2rem; }
+  .gelembung-saya { background: rgb(var(--tm-u, 105, 108, 255)); color: #fff; border-bottom-right-radius: .2rem; }
+  .gelembung-lawan { background: var(--tm-kartu, #fff); border: 1px solid var(--tm-garis, #e4e6e8); border-bottom-left-radius: .2rem; }
   .gelembung-teks { white-space: pre-wrap; word-break: break-word; }
   .gelembung-waktu { font-size: .7rem; opacity: .75; text-align: right; margin-top: 2px; }
   .list-group-item.active small { color: inherit; }

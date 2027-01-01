@@ -58,7 +58,7 @@
   .badge-notif-nav { position: absolute; top: 2px; right: -6px; font-size: .65rem; padding: .2em .45em; }
   .lonceng-menu { width: 340px; max-width: 92vw; }
   .lonceng-isi { max-height: 360px; overflow-y: auto; }
-  .lonceng-baru { background: rgba(105, 108, 255, .08); }
+  .lonceng-baru { background: rgba(var(--tm-u, 105, 108, 255), .08); }
 </style>
 <script>
   // Perbarui badge tiap 60 detik saat tab terlihat (tanpa websocket).

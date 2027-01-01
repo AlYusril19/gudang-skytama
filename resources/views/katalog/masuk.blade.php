@@ -5,7 +5,7 @@
         <div class="card"><div class="card-body">
             <h1 class="h4 mb-1">Masuk mitra</h1>
             <p class="text-muted small">Gunakan akun yang sama dengan portal mitra Skytama. Mitra mendapat harga khusus dan bisa bayar nanti.</p>
-            <form action="{{ route('katalog.masuk.proses') }}" method="POST">
+            <form action="{{ route('katalog.masuk.proses') }}" method="POST" data-login-segar>
                 @csrf
                 <div class="mb-2"><label class="form-label" for="login">Email atau No HP</label>
                     <input type="text" class="form-control" id="login" name="login" required autocomplete="username" autocapitalize="none" value="{{ old('login') }}"></div>
@@ -18,4 +18,5 @@
             <p class="small text-muted mt-3 mb-0 text-center">Bukan mitra? Anda tetap bisa <a href="{{ route('katalog.index') }}">belanja tanpa daftar</a>.</p>
         </div></div>
     </div></div>
+    <script src="{{ asset('js/login-segar.js') }}?v=1"></script>
 @endsection
